@@ -1,0 +1,388 @@
+:root{--field-border:#33475d}
+#field-atlas{position:absolute;overflow:hidden;pointer-events:none}
+.terrain-plane{display:contents}
+#terrain-tip{
+  position:fixed;z-index:125;max-width:min(284px,calc(100vw - 16px));pointer-events:none;
+  padding:12px 14px;box-shadow:0 12px 30px #01091577,0 2px 8px #01091566;
+  color:#f5f8fc;background:linear-gradient(145deg,color-mix(in srgb,var(--tip-tint) 10%,#14212e),#101922 80%);
+  border:1px solid color-mix(in srgb,var(--tip-tint) 46%,#26384a);border-radius:10px;
+}
+#terrain-tip>div{display:flex;align-items:center;gap:7px;font-size:14px}
+#terrain-tip svg{width:18px;height:18px;color:var(--tip-tint)}
+#terrain-tip small{color:#bacbda;margin-left:auto;font-size:11px;padding-left:16px}
+#terrain-tip p,.terrain-effect{font-size:13px;line-height:1.6;color:#d1dfec;margin:6px 0 0;white-space:normal}
+.terrain-effect{border-left:2px solid var(--jade);padding:7px 12px;margin:6px 0 16px;background:#19323e}
+.map-head h2:has(.map-stamp)>svg{display:none}
+#map:has(.map-stamp){display:flex;align-items:center;gap:9px}
+.map-stamp{width:56px;height:21px;flex:none;opacity:.96}
+.field-label,.field-hint{flex:none}
+.field-hint{color:#d5e1eb;font-weight:500;font-size:13px}
+.field-opening{font-size:13px;color:var(--muted);font-weight:400;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#map-stage{
+  --road:#edb773;--rock:#b3814e;--floor:#d79856;--under:#5d4539;
+  --fence:#dda660;--rim:#e2a967;--shadow:#6c472f;--raised:#bb8f61;--cladding:#a87b43;
+  --field-grain:url("data:image/svg+xml,%3Csvg viewBox='0 0 128 128' width='128' height='128' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.43' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath d='M0 0H128V128H0Z' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E");
+}
+#map-stage[data-biome=ash]{--road:#ab9b83;--rock:#756d66;--floor:#7f7167;--under:#292833;--rim:#b3aba1;--shadow:#252026;--raised:#aba090;--cladding:#746453;--fence:#8d816a}
+#map-stage[data-biome=slate]{--road:#9cb1cf;--rock:#35517a;--floor:#88a1bc;--under:#203144;--rim:#82b6d3;--shadow:#142d47;--raised:#496f8d;--cladding:#37648a;--fence:#91adc9}
+#map-stage[data-biome=basalt]{--road:#7c6e5d;--rock:#39312f;--floor:#696058;--under:#241e23;--rim:#c3a36c;--shadow:#261c18;--raised:#425862;--cladding:#65533c;--fence:#554f3f}
+#map-stage[data-biome=neutral]{--road:#526779;--rock:#27333f;--floor:#344558;--under:#17212c;--rim:#374959;--shadow:#101927}
+/* The same trapezoids define the painted floor and the hit areas. Portraits,
+   names and facing arrows stay upright. Tactical view restores the square grid. */
+#board{
+  --projection:1;--gap-size:1px;--lean:2.5deg;--front-lip:23px;--hud-gap:7px;
+  position:relative;overflow-y:hidden;background:var(--under);border-color:#415260;
+  padding:0 clamp(12px,6.2cqw,91px) var(--front-lip) clamp(8px,5cqw,73px);
+  isolation:isolate;
+}
+#map-stage .scene-platform #board{padding-top:calc(var(--hud-height,0px) + var(--hud-gap))}
+#board:not(.zoom-map){gap:var(--gap-size)}
+#board.zoom-map{gap:2px;--gap-size:2px;--front-lip:14px;padding-inline:10px;--lean:0deg;--projection:0}
+#board.zoom-map .cell[data-row="12"]{--lift:0%}
+#board.zoom-map:not(.terrain-only,.terrain-peek) .cell[data-row="12"] .terrain-mark.gate{transform:none}
+#board:is(.terrain-only,.terrain-peek){--projection:0;--lean:0deg;padding-inline:5px 10px}
+#board>.field-horizon{
+  position:absolute;inset:0;z-index:-2;display:block;width:100%;height:100%;pointer-events:none;
+}
+#board[data-field=bossR]>.field-horizon{transform:scaleX(-1)}
+#board::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:var(--field-grain),radial-gradient(ellipse at 48% 37%,transparent 42%,#10152435 74%,#070f1ea3 98%),
+    linear-gradient(180deg,#080f18b4,transparent 35%,transparent 75%,#171623ae);
+}
+@supports(grid-template-columns:subgrid){
+  #board>.terrain-plane{
+    position:relative;display:grid;grid-column:1/-1;grid-row:1/-1;
+    grid-template-columns:subgrid;grid-template-rows:subgrid;
+    min-width:0;min-height:0;
+  }
+  #board:not(.terrain-only,.terrain-peek) .terrain-plane>.cell{
+    --x:calc((100% + var(--gap-size)) * var(--projection));
+    --j:calc(100% * var(--projection));
+    left:calc(var(--x) * var(--dx));top:calc(var(--x) * var(--dy));
+    width:calc(100% + var(--x) * var(--dw));height:calc(100% + var(--x) * var(--dh));
+    align-self:start;justify-self:start;
+    clip-path:polygon(calc(var(--j) * var(--tl)) -46%,calc(100% - var(--j) * var(--tr)) -46%,
+      calc(100% - var(--j) * var(--tr)) 0,calc(100% - var(--j) * var(--br)) 100%,
+      calc(var(--j) * var(--bl)) 100%,calc(var(--j) * var(--tl)) 0);
+  }
+  #board>.terrain-plane::before{
+    content:"";position:absolute;z-index:-1;grid-column:2/-1;grid-row:2/-1;inset:-1px -2px calc(3px - var(--front-lip));
+    --wedge:calc(6.65% * var(--projection));--edge:calc(100% - var(--front-lip) + 4px);
+    --inset-start:0%;--inset-far:var(--wedge);
+    clip-path:polygon(var(--inset-far) 0,calc(100% - var(--wedge)) 0,100% var(--edge),100% 100%,var(--inset-start) 100%,var(--inset-start) var(--edge));
+    background:repeating-linear-gradient(90deg,transparent 0 85px,#0b111826 86px 87px,transparent 88px 98px),
+      linear-gradient(0deg,var(--shadow),var(--rim) 3px,var(--rim) 8px,#745334 9px,var(--rim) 10px,var(--shadow) calc(var(--front-lip) - 3px),var(--shadow));
+    border:1px solid color-mix(in srgb,var(--rim),#000 25%);border-radius:4px;
+    box-shadow:0 12px 22px #09111dcf,0 0 13px #040c14b3;pointer-events:none;
+  }
+  #board.has-margin:not(.terrain-only,.terrain-peek,.zoom-map)>.terrain-plane::before{
+    --inset-start:18.18%;--inset-far:calc(18.18% + var(--wedge)*.636);
+  }
+  #board.has-margin[data-field=bossR]>.terrain-plane::before{transform:scaleX(-1)}
+  #board.has-margin:not(.terrain-only,.terrain-peek,.zoom-map) .cell[data-material=blocked]:is([data-col="0"],[data-col="1"]):not(:has(.local-material),:focus-visible){
+    background:transparent;box-shadow:none;
+  }
+  #board.has-margin:not(.terrain-only,.terrain-peek,.zoom-map) .cell[data-material=blocked]:is([data-col="0"],[data-col="1"]):not(:has(.local-material),:focus-visible) :is(.tile-side,.tile-art){visibility:hidden}
+}
+#board .axis{color:#e3e9f1;text-shadow:0 1px 2px #000;pointer-events:none;z-index:3}
+#board:not(.terrain-only,.terrain-peek,.zoom-map) .axis{visibility:hidden}
+#board .cell{
+  --depth:2%;--lift:0%;--material-color:#273747;--wall:#59412f;
+  background-color:var(--material-color);background-image:none;
+  border:none;border-radius:1px;isolation:isolate;overflow:visible;
+  box-shadow:0 1px 3px #0d0b1a5c;
+  transition:none;
+}
+#board .cell[data-material=path]{--material-color:var(--road)}
+#board .cell[data-material=floor]{--material-color:var(--floor)}
+#board .cell[data-material=ground]{--material-color:var(--fence);--wall:#82532e;--lift:6%;--depth:12%}
+#board .cell[data-material=blocked]{--material-color:var(--rock);--wall:var(--shadow);--lift:11%;--depth:19%;box-shadow:none}
+#board .cell[data-material=high]{--material-color:var(--raised);--wall:var(--cladding);--lift:25%;--depth:27%}
+#board .cell[data-material=platform]{--material-color:#347d80;--wall:#2d6c69;--lift:14%;--depth:27%}
+#board .cell[data-material=waterPlatform]{--material-color:#3985ad;--wall:#376d94;--lift:12%;--depth:24%}
+#board .cell[data-material=crate]{--material-color:#5a473c;--wall:#835836;--lift:25%;--depth:29%}
+#board .cell[data-material=mound]{--material-color:#845d44;--wall:#93653e;--lift:13%;--depth:23%}
+#board .cell[data-material=infection]{--material-color:#653f74}
+#board .cell[data-material=mire]{--material-color:#296878}
+#board .cell[data-material=grass]{--material-color:#3c633b}
+#board .cell[data-material=speedup]{--material-color:#806f43}
+#board .cell[data-material=spawn]{--material-color:#bc4136;--ink:#fff0e7;--glow:#ff6454;--wall:#b53330}
+#board .cell[data-material=goal]{--material-color:#1c74be;--ink:#e9faff;--glow:#55c5ff;--wall:#1b6baf}
+#board .cell[data-material=boss]{--material-color:#c25b2c;--ink:#ffefcc;--glow:#ff9c45;--wall:#ae4f25}
+#board .cell:is([data-material=portal],[data-material=portal_in]){--material-color:#7046a5;--ink:#f1ecff;--glow:#ce83ff;--wall:#754b8b}
+#board .cell .tile-art,#board .cell .tile-art :is(svg,img),#board .cell .tile-side{
+  display:block;position:absolute;inset:0;pointer-events:none;width:100%;height:100%;
+}
+#board .cell .tile-side{
+  z-index:-4;inset:auto 0 0;height:var(--depth);
+  background:linear-gradient(90deg,#060d184d,transparent 7%,transparent 89%,#070a184d),
+    linear-gradient(180deg,#0d1019da,#100e1461 22%,transparent 44%,#0b101b90 96%,#0d111cf2),
+    repeating-linear-gradient(to right,transparent 0 15%,#180e1b55 15% 18%,#fff1be20 18% 19%),
+    var(--wall);
+}
+#board .cell:is([data-material=crate],[data-material=platform],[data-material=waterPlatform]) .tile-side{
+  background:linear-gradient(180deg,#0a0b1388,transparent 45%,#12111b9e),
+    linear-gradient(90deg,#26323b 5%,#87928b 6% 8%,transparent 9% 12%,#2b3339 12% 21%,transparent 21% 78%,#2f383d 78% 87%,transparent 87% 91%,#838781 91% 94%,#262e32 94%),
+    repeating-linear-gradient(0deg,var(--wall) 0 29%,#473b33 30% 35%);
+}
+#board .cell .tile-art{
+  z-index:-3;top:calc(0% - var(--lift));bottom:var(--depth);height:auto;overflow:hidden;
+  background-color:var(--material-color);box-shadow:0 2px 4px #170e2152;
+  transform:skewX(calc(-1 * var(--across) * var(--lean)));
+}
+#board .cell .tile-art::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:var(--field-grain),linear-gradient(146deg,#fff0c63f,transparent 44%,#150d2127),
+    radial-gradient(ellipse at center,transparent 51%,#0f17231d);
+}
+#board .cell:has(.local-material) .tile-art::after{background:none}
+#board .cell.shadow-top{--shade-y:inset 0 12px 9px -6px #160f08ac}
+#board .cell.shadow-west{--shade-x:inset 10px 0 9px -6px #160f0882}
+#board .cell:is(.shadow-top,.shadow-west) .tile-art::after{
+  box-shadow:var(--shade-x,0 0 #0000),var(--shade-y,0 0 #0000)
+}
+#board .cell.below-unit{--lift:0%}
+#board .cell.unit{--depth:6%;--lift:0%}
+#board .cell.same-front:not(.unit)[data-material=blocked]{--depth:0%}
+#board .cell[data-material=blocked] .tile-art{
+  width:calc(100% + 1px);box-shadow:0 3px 6px #0f101659;
+}
+#board .cell[data-material=blocked] .tile-art::after{background:var(--field-grain),linear-gradient(145deg,#fffdcf14,transparent 39%,#02091947)}
+#board .cell:is([data-material=spawn],[data-material=goal],[data-material=portal],[data-material=portal_in],[data-material=boss]){
+  --depth:0%;--lift:40%;box-shadow:0 0 14px color-mix(in srgb,var(--glow) 67%,transparent);
+  --material-color:color-mix(in srgb,var(--glow) 18%,var(--road));
+}
+#board .cell:has(.gate).below-unit{--lift:0%}
+#board .cell:has(.gate) .tile-art{
+  transform:none;background:linear-gradient(0deg,color-mix(in srgb,var(--glow) 33%,transparent),transparent 40%);
+  box-shadow:none;
+}
+#board .cell:has(.gate) .tile-art>svg{filter:drop-shadow(0 0 1.5px var(--glow))}
+#board .cell:has(.gate) .tile-art::after{
+  background:linear-gradient(110deg,#fff8ed63,transparent 27% 68%,#fef4cf2e),linear-gradient(90deg,#fff2,transparent 22% 80%,#fff3);
+}
+#board .cell:is(:hover,:focus-visible){z-index:3}
+#board .cell:is(:hover,:focus-visible) .tile-art{outline:2px solid #fff0ca;outline-offset:-2px;filter:brightness(1.09)}
+#board .cell:not(.unit):hover{outline:0}
+#board .tile-art .local-material{object-fit:fill}
+#board .cell:not(.unit) .align,#board .cell:not(.unit) .align-end{border-color:#fff5d7c2;filter:drop-shadow(0px 1px 1px #2229)}
+#board .cell[data-position=ranged] .align{border-color:#a6f9ff}
+#board:not(.terrain-only,.terrain-peek) .terrain-mark:not(.gate){visibility:hidden}
+#board .terrain-mark.gate{z-index:-1;text-shadow:0 1px 2px #1f080c;gap:3px}
+#board .terrain-mark.gate>span{font-size:11px;font-weight:600}
+#board:not(.terrain-peek,.terrain-only) .terrain-mark.gate>span{display:none}
+#board:not(.terrain-peek,.terrain-only) .terrain-mark.gate{
+  transform:translateY(-36%);filter:drop-shadow(0 1px 2px #24130a) drop-shadow(0 0 5px var(--glow));
+}
+#board .terrain-mark.gate svg{width:clamp(19px,2.1vw,28px);height:auto}
+#board[data-field=bossR] .terrain-mark.gate svg{transform:scaleX(-1)}
+#board .unit .tile-art{opacity:.76}
+#board .unit:before{background:radial-gradient(ellipse 65% 63% at 50% 72%,#0b1a24d7,#080e2252 69%,transparent),linear-gradient(0deg,#050d19ae,transparent 48%)}
+#board:not(.terrain-peek,.terrain-only) .cell.unit{gap:1px;padding:0 1px}
+#board:not(.terrain-peek,.terrain-only) .cell.unit .name{flex-shrink:0}
+#board:not(.terrain-peek,.terrain-only) .cell.unit .portrait{flex-shrink:0}
+#board:not(.terrain-peek,.terrain-only) .cell .range-mark{
+  top:calc(0% - var(--lift));bottom:var(--depth);
+  transform:skewX(calc(-1 * var(--across) * var(--lean)));
+}
+#board .cell.unit .name{font-weight:600;text-shadow:0 1px 3px #091624,0 0 4px #0b1726}
+#board .cell.unit .facing{text-shadow:0 0 2px #091020,1px 1px 2px #131421,-1px -1px 2px #131421}
+#board .cell.unit:not(.golden) .name{color:#fbfcff}
+#board .cell.unit.golden .name{color:#ffdc99}
+#board .cell.unit.golden:after{color:#ffe1a2;filter:drop-shadow(0px 1px 1px #15121e)}
+#board:not(.terrain-only,.terrain-peek) .unit:hover:before{background:linear-gradient(0deg,#0b1220da,#111d2b2e),radial-gradient(ellipse at center,color-mix(in srgb,var(--role) 38%,transparent),transparent)}
+#board:not(.terrain-only,.terrain-peek) .unit.changed:before{background:linear-gradient(0,#073334f5,transparent 65%)}
+#board:not(.terrain-only,.terrain-peek) .unit.changed .name{color:#a1ffe2}
+#board:is(.terrain-only,.terrain-peek) .tile-art{opacity:1}
+/* An orthographic survey keeps coordinates, tiny labels and range checks legible. */
+#board:is(.terrain-only,.terrain-peek) .cell[data-material]{--lift:0%}
+#board:is(.terrain-only,.terrain-peek,.zoom-map) .axis{background:#0b16229e;border-radius:3px}
+#board:is(.terrain-only,.terrain-peek,.zoom-map) .axis:first-child{background:transparent}
+#board:is(.terrain-only,.terrain-peek)>.field-horizon{opacity:.3}
+#board .cell{scroll-margin-block:44px 155px}
+#board{scroll-margin-block:44px 155px}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+  #board:not(.terrain-only,.terrain-peek) .cell:is(.spawn,.goal,.boss-start,.portal,.portal_in) .tile-art::after{
+    background:linear-gradient(90deg,#fffc,transparent 18% 84%,#fffc),linear-gradient(0deg,#fff7,transparent 48%);
+    animation:gate-light 3.3s ease-in-out infinite alternate;
+  }
+  #board:not(.terrain-only,.terrain-peek) .cell:is(.infection,.speedup) .tile-art::after{
+    background:radial-gradient(ellipse,#ffffef90,transparent 65%);animation:gate-light 2.4s ease-in-out infinite alternate;
+  }
+  #board .cell:has(.gate):hover .tile-art::after{animation:none;opacity:.7}
+}
+@keyframes gate-light{from{opacity:.06}to{opacity:.52}}
+#board:is(.terrain-only,.terrain-peek) .terrain-mark:not(.gate){
+  z-index:0;text-align:center;color:#fff7e6;text-shadow:0 1px 2px #182030,0 0 4px #14151a;
+  background:linear-gradient(#05090e17,#12212c36);gap:3px;
+}
+#board:is(.terrain-only,.terrain-peek) .terrain-mark:not(.gate)>span{
+  font-size:clamp(10px,1.3cqw,12px);font-weight:500;background:#0a1326bc;border-radius:4px;
+  line-height:1.3;padding:2px 5px;white-space:nowrap
+}
+#board:is(.terrain-only,.terrain-peek) .terrain-mark:not(.gate)>svg{background:#12182788;border-radius:5px;padding:2px}
+#map-stage #terrain-key{min-width:0;align-items:center;gap:5px 7px;padding:0}
+#terrain-key button{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#e6ebf2;min-height:28px;padding:4px 8px;background:#192635;border:1px solid #314458;border-radius:6px;font-size:12px}
+#terrain-key i{width:12px;height:12px;border-radius:3px;background:var(--swatch);box-shadow:inset 0 -2px 0 #0004,inset 0 1px 0 #fff3}
+#terrain-key button:is(:hover,:focus-visible,[aria-pressed=true]){color:#b9ffed;background:#173c38;border-color:#68d8c0}
+#board:is(.terrain-only,.terrain-peek).key-focus .cell:not(.key-match){opacity:.44}
+#board:is(.terrain-only,.terrain-peek).key-focus .cell.key-match{outline:2px solid #adffef;outline-offset:-2px}
+@container arena (max-width:790px){
+  #map:has(.map-stamp){gap:7px}
+  .map-stamp{width:44px}
+  .field-opening{display:none}
+}
+@container arena (max-width:620px){
+  .field-opening{display:inline}
+  #map-stage #terrain-key{gap:5px}
+  #terrain-key button{padding:4px 6px;font-size:11px}
+}
+@container stage (max-width:780px){
+  #board:not(.zoom-map) .terrain-mark>span{display:none}
+  #board:not(.zoom-map):is(.terrain-only,.terrain-peek) .terrain-mark:not(.gate)>span{display:none}
+}
+@container stage (min-width:590px) and (max-width:1100px){
+  #map-stage.with-scout #board:not(.zoom-map):is(.terrain-only,.terrain-peek) .terrain-mark:not(.gate)>span{display:none}
+  #map-stage.with-scout #board:not(.zoom-map){--lean:1.3deg;--gap-size:1px;gap:1px;padding-inline:5px}
+}
+@container stage (max-width:540px){
+  #board:not(.zoom-map){padding-inline:3px;padding-bottom:10px;gap:1px;--front-lip:10px;--lean:.62deg}
+  #board:not(.zoom-map,.terrain-only,.terrain-peek){--projection:.46}
+  #board>.terrain-plane::before{bottom:-7px}
+  #board .cell{border-radius:2px}
+  #board:not(.zoom-map) .terrain-mark.gate svg{width:17px}
+  #board .unit .tile-art{opacity:.72}
+  #board:not(.zoom-map):is(.terrain-only,.terrain-peek) .terrain-mark:not(.gate)>svg{width:17px;max-width:80%}
+  #map-stage #terrain-key{gap:4px}
+  #terrain-key button{gap:4px}
+  #terrain-key i{width:10px;height:10px}
+}
+@container stage (max-width:780px){
+  #board:not(.zoom-map){padding-inline:4px;--front-lip:13px;padding-bottom:var(--front-lip)}
+}
+@media(max-height:845px) and (min-width:1021px){
+  #board{--front-lip:15px;--hud-gap:5px}
+}
+@media(max-height:790px) and (min-width:1021px){
+  #board .terrain-mark.gate svg{width:20px}
+  #board:is(.terrain-only,.terrain-peek) .terrain-mark:not(.gate){gap:1px}
+  #board:is(.terrain-only,.terrain-peek) .terrain-mark:not(.gate)>svg{width:19px}
+}
+/* Retained elevation mesh. Its viewBox is the visible 9 × 4 or 11 × 4
+   footprint. Margin columns remain inspectable and are allowed to shrink on a
+   phone. No new pointer targets, controls or duplicate terrain semantics. */
+.relief-composite{display:none}
+#board .cell{--ws-raise:0%}
+.fieldstack:has(#map-stage[data-biome=sand]){--bench-wood:#e8b679;--bench-shadow:#81502e;--bench-brass:#ffe3a9}
+.fieldstack:has(#map-stage[data-biome=slate]){--bench-wood:#98b7ce;--bench-shadow:#344c69;--bench-brass:#d2e9fa}
+.fieldstack:has(#map-stage[data-biome=ash]){--bench-wood:#baa999;--bench-shadow:#574843;--bench-brass:#efdec8}
+.fieldstack:has(#map-stage[data-biome=basalt]){--bench-wood:#887766;--bench-shadow:#322e35;--bench-brass:#e6b961}
+@supports(grid-template-columns:subgrid){
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map){
+    /* Hidden would still let a focus change scroll past the HUD on touch. */
+    --projection:1;overflow:clip;
+    --front-lip:clamp(24px,3.7vh,42px);padding-bottom:var(--front-lip);
+    padding-inline:clamp(6px,3.9cqw,65px) clamp(8px,4.4cqw,78px);
+  }
+  /* The relief is continuous even when the scout panel narrows the grid. */
+  #map-stage #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map){--gap-size:0px;gap:0}
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map)::after{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:var(--field-grain),
+      radial-gradient(ellipse 66% 79% at 50% 60%,#ffe9bc13,transparent 51%,#1f132229 84%,#160e1f78),
+      linear-gradient(180deg,#120c1936,transparent 36%,transparent 84%,#1f111734);
+  }
+  #map-stage[data-biome=slate] #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map)::after{
+    background:var(--field-grain),
+      radial-gradient(ellipse 60% 77% at 44% 59%,#e6faff16,transparent 52%,#0a1f4231 80%,#05102573);
+  }
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell[data-scout-lane]:is(:hover,:focus-visible,.lane-focus) .terrain-mark.gate{
+    filter:drop-shadow(0 1px 2px #391728) drop-shadow(0 0 7px var(--glow));
+  }
+  @media(prefers-reduced-motion:no-preference) and (hover:hover){
+    #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell[data-scout-lane] .terrain-mark.gate{
+      transition:translate .15s ease-out,scale .16s ease-out;
+    }
+    #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell[data-scout-lane]:is(:hover,:focus-visible) .terrain-mark.gate{
+      scale:1.09;translate:0 -1px;
+    }
+  }
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map)>.terrain-plane::before{content:none}
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .relief-composite{
+    --bleed:clamp(4px,3.8cqw,60px);--flank:22.2%;--sl:var(--bleed);--sr:var(--bleed);
+    display:block;position:absolute;box-sizing:content-box;top:-26%;left:calc(-1 * var(--sl));
+    grid-column:2/-1;grid-row:2/-1;pointer-events:none;
+    width:100%;height:152%;z-index:-1;overflow:clip;padding-inline:var(--sl) var(--sr);
+  }
+  .relief-field{display:block;max-width:none;height:100%;object-fit:fill;pointer-events:none}
+  #board.has-relief.has-margin:not(.terrain-only,.terrain-peek,.zoom-map) .relief-composite{grid-column:4/-1;--sl:var(--flank)}
+  #board.has-relief.has-margin[data-field=bossR]:not(.terrain-only,.terrain-peek,.zoom-map) .relief-composite{
+    grid-column:2/-3;--sr:var(--flank);--sl:var(--bleed)
+  }
+  @media(max-width:610px){
+    #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .relief-composite{--flank:7.95%}
+  }
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .terrain-plane>.cell{
+    --ws-raise:var(--pedestal);--lift:var(--pedestal);--depth:var(--pedestal);
+    /* Keep both the hover outline and pointer target on the visible part of
+       a gate. Follow its sloping sides up to the rim of the tile in front. */
+    --gate-cover:0%;--visible:calc(100% - var(--gate-cover));
+    background:none;box-shadow:none;border-radius:0;
+    clip-path:polygon(calc(100% * var(--tl)) -70%,calc(100% - 100% * var(--tr)) -70%,
+      calc(100% - 100% * var(--tr)) 0,
+      calc(100% - var(--visible) * var(--br) - var(--gate-cover) * var(--tr)) var(--visible),
+      calc(var(--visible) * var(--bl) + var(--gate-cover) * var(--tl)) var(--visible),
+      calc(100% * var(--tl)) 0);
+  }
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell .tile-side{display:none}
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell :is(.tile-art,.range-mark){
+    transform:none;width:100%;clip-path:polygon(calc(100% * var(--tl)) 0,calc(100% - 100% * var(--tr)) 0,
+      calc(100% - 100% * var(--br)) 100%,calc(100% * var(--bl)) 100%);
+  }
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell .tile-art{
+    background:none;box-shadow:none;
+  }
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell .tile-art>svg{display:none}
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell:not(.golden) .tile-art::after{
+    content:none;animation:none;
+  }
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell:not(.golden):is(:hover,:focus-visible) .tile-art{
+    background:#fff4d12e;outline:2px solid #fff4c4;outline-offset:-2px;
+    box-shadow:inset 0 0 12px #fff1af93;
+  }
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell:not(.unit) :is(.align,.align-end){
+    opacity:0;
+  }
+  /* Pick the visible volume as well as its footprint. The lip never reaches
+     the centre of the preceding row or a neighbouring actor. */
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell:not(.unit,.below-unit):has(.gate){
+    z-index:4;
+  }
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell:not(.unit,.below-unit):has(.gate)::before{
+    content:"";position:absolute;left:8%;right:8%;top:-38%;height:39%;pointer-events:auto;
+  }
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell[data-row="12"]:not(.unit):has(.gate)::before{
+    top:-66%;height:67%;
+  }
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell.gate-front .tile-art,
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell:not(.unit,.below-unit):is([data-material=crate],[data-material=high],[data-material=platform]) .tile-art{
+    pointer-events:auto;
+  }
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .terrain-mark.gate{
+    pointer-events:none;transform:translateY(-37%);
+    filter:drop-shadow(0 0 2px #27131b) drop-shadow(0 0 4px var(--glow));
+  }
+  #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .cell:not(.card-picked,.changed):not(:is(:hover,:focus-visible)).unit:before{
+    background:none;
+  }
+  @container stage (max-width:780px){
+    #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map) .relief-composite{--bleed:4px}
+    #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map){
+      padding-inline:4px;--front-lip:clamp(14px,3.6cqw,24px)
+    }
+  }
+  @media(max-height:805px) and (min-width:1021px){
+    #board.has-relief:not(.terrain-only,.terrain-peek,.zoom-map){--front-lip:19px}
+  }
+}

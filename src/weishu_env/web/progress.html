@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>采集进度 · 对局实验室</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/progress.css">
+  <script defer src="/progress.js"></script>
+</head>
+<body>
+  <header class="platform"><div>
+    <span class="mark"><svg viewBox="0 0 36 39" aria-hidden="true"><path d="M2 6L18 1L34 6V22L18 37L2 22Z" fill="#163f3c" stroke="#68e8c3" stroke-width="2"/><path d="M8 11L18 7L28 11L18 15Z M8 15L18 19L28 15V20L18 29L8 20Z" fill="#68e8c3"/><path d="M18 19V29L28 20V15Z" fill="#2ebc9f"/></svg>卫戍模型</span>
+    <nav aria-label="切换页面">
+      <a href="/" data-workbench hidden>对局实验室</a>
+      <a href="/studio" data-workbench hidden>模型试跑</a>
+      <a class="monitor-link" href="/training" data-monitor hidden>训练监控</a>
+      <a href="/progress" aria-current="page">采集进度</a>
+    </nav>
+    <a href="/#records=all" id="return">‹&ensp;本地记录库</a>
+  </div></header>
+  <main>
+    <div class="heading">
+      <h1>采集进度</h1>
+      <div class="tools"><span id="sync"></span>
+        <button id="refresh"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M5 7a9 9 0 0 1 16 3M3 14a9 9 0 0 0 16 3"/></svg><span id="refresh-label">刷新</span></button>
+      </div>
+    </div>
+    <div id="error" role="alert" hidden></div>
+    <section id="unconfigured" aria-labelledby="connect-title" hidden>
+      <svg viewBox="0 0 68 68" width="62" height="62" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+        <path d="M6 16a5 5 0 0 1 5-5h15l8 8h23a5 5 0 0 1 5 5v6H6Z" fill="#173733"/>
+        <path d="M6 26h56v26a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5Z" fill="#162932"/>
+        <path d="M20 46v-6m9 6V35m9 11v-9m9 9V32" stroke-width="3"/>
+      </svg>
+      <div>
+        <h2 id="connect-title" role="status">尚未指定采集批次</h2>
+        <p>启动查看器时加上 <strong>--watch</strong>，指定一批对局的输出目录。这里会显示已完成局数、开局分布和采集速度。</p>
+        <code>uv run --frozen python -m weishu_env.viewer --open --watch outputs/my-batch</code>
+        <p>将 <strong>outputs/my-batch</strong> 换成你的批次目录。查看器只读进度，可以在采集开始前打开。</p>
+      </div>
+    </section>
+    <div id="rollout" hidden>
+      <section class="summary" aria-label="批次概览">
+        <div class="meta"><span role="status" id="state">正在核对</span><span id="context"></span></div>
+        <p id="explain" hidden></p>
+        <dl id="numbers" hidden>
+          <div><dt>已核对 / 计划</dt><dd><b id="episodes"></b> <small id="expected"></small></dd></div>
+          <div><dt>环境决策</dt><dd id="decisions"></dd></div>
+          <div><dt>正常结算</dt><dd id="terminated"></dd></div>
+          <div><dt>截断</dt><dd id="truncated"></dd></div>
+          <div><dt>进入首领战</dt><dd id="bossEntries"></dd></div>
+          <div><dt>胜利</dt><dd id="wins"></dd></div>
+        </dl>
+        <div class="footer" id="latest" hidden></div>
+      </section>
+      <section id="distribution" aria-labelledby="by-opening" hidden>
+        <div class="subhead">
+          <h2 id="by-opening">开局分布</h2>
+          <div role="group" id="metric" aria-label="选择条形图指标">
+            <button data-metric="decisions" aria-pressed="true">决策占比</button>
+            <button data-metric="episodes" aria-pressed="false">采集进度</button>
+          </div>
+        </div>
+        <div class="band headings" aria-hidden="true"><span>开局</span><span id="metric-caption"></span><span>核对 / 计划</span><span>首领战</span><span>胜利</span></div>
+        <div id="rows"></div>
+        <p id="tip"></p>
+      </section>
+      <section id="speed" hidden>
+        <div class="subhead"><h2>采集耗时</h2><span>仅环境与采集流程</span></div>
+        <dl>
+          <div><dt>批次耗时</dt><dd><b id="seconds"></b> <small>秒</small></dd></div>
+          <div><dt>每秒决策</dt><dd id="decisionsPerSecond"></dd></div>
+          <div><dt>单步 P95</dt><dd><b id="stepMsP95"></b> <small>毫秒</small></dd></div>
+        </dl>
+      </section>
+      <details id="help">
+        <summary>如何跟踪新批次、理解这些数字？</summary>
+        <p>在项目目录用下方命令打开查看器，再从「记录库」进入采集进度。把末尾的目录换成你要看的单个 run 输出目录。此命令不会启动采集或训练。</p>
+        <code>uv run --frozen python -m weishu_env.viewer --open --watch outputs/my-batch</code>
+        <p>仅核对本机清单、逐局摘要、失败标记与结批报告。正在等摘要的指定批次及尚未核完的批次会在页面可见时自动刷新。每次每批最多核对 32 局，数字可能稍有延迟。</p>
+        <p>正常结算包括提前落败。截断指达到步数等限制而结束，不能算通关。进入首领战和胜利分别统计。相同的局数也可能贡献不同数量的决策，决策占比只描述已核对的数据。</p>
+        <p>只有核对结批报告后才会显示耗时。单步 P95 表示 95% 的环境单步耗时不超过该值。这里没有统计识图和实际操作的时间，也无法判断训练效果。</p>
+      </details>
+    </div>
+  </main>
+</body>
+</html>

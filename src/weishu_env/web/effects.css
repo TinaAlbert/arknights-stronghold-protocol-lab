@@ -1,0 +1,26 @@
+/* Shared by the setup grid, the studio and its full opening picker. */
+.opening-effect{
+  position:fixed;z-index:100;pointer-events:none;user-select:none;
+  box-sizing:border-box;width:min(336px,calc(100vw - 32px));max-height:calc(100dvh - 24px);overflow:hidden;
+  padding:13px 16px 14px;border-radius:13px;border:1px solid #476277;
+  background:linear-gradient(145deg,#1b3341,#142331 65%);box-shadow:0 8px 28px #0209148f,0 2px 5px #0209145e;
+  color:#b6cbdb;font-size:12px;line-height:1.55;overflow-wrap:anywhere;text-align:left
+}
+.opening-effect>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.opening-effect>div:first-child{margin-bottom:5px}
+.opening-effect span+span:before{content:"·";color:#88a4bc;margin-right:10px}
+.opening-effect b{color:#f4faff;font-size:16px;font-weight:650}
+.opening-effect strong{color:#85ebcd;font-size:13px;font-weight:600}
+.opening-effect em{color:#ffca92;font-style:normal;font-weight:600}
+.opening-effect p{color:#e3edf7;font-size:14px;line-height:1.65;margin:7px 0 0;white-space:pre-line}
+.opening-effect p+strong{display:block;margin-top:10px;padding-top:9px;border-top:1px solid #355062}
+@media(max-height:680px) and (max-width:760px){
+  .opening-effect{padding:9px 11px;line-height:1.35}
+  .opening-effect b{font-size:14px}
+  .opening-effect p{font-size:13px;line-height:1.45;margin-top:4px}
+  .opening-effect p+strong{margin-top:5px;padding-top:5px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .opening-effect:not([hidden]){animation:opening-preview .12s ease-out}
+  @keyframes opening-preview{from{opacity:.3}}
+}

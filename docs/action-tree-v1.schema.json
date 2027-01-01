@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "卫戍模型 · 对局实验室操作树 v1",
+  "type": "object",
+  "required": [
+    "format",
+    "root",
+    "current",
+    "activeRoute",
+    "exportedAt",
+    "catalog",
+    "nodes",
+    "routes"
+  ],
+  "properties": {
+    "format": {
+      "const": "weishu-action-tree/1"
+    },
+    "root": {
+      "$ref": "#/$defs/nodeId"
+    },
+    "current": {
+      "$ref": "#/$defs/nodeId"
+    },
+    "activeRoute": {
+      "$ref": "#/$defs/routeId"
+    },
+    "exportedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "catalog": {
+      "type": "object",
+      "required": [
+        "bands",
+        "operatorBook",
+        "modes"
+      ]
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      },
+      "minItems": 1
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/route"
+      },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "nodeId": {
+      "type": "string",
+      "pattern": "^n[0-9]+$"
+    },
+    "routeId": {
+      "type": "string",
+      "pattern": "^r[0-9]+$"
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "id",
+        "parent",
+        "children",
+        "route",
+        "depth",
+        "round",
+        "kind",
+        "label",
+        "actor",
+        "visited",
+        "visible",
+        "action",
+        "actionLabel",
+        "frame"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/nodeId"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nodeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nodeId"
+          },
+          "uniqueItems": true
+        },
+        "route": {
+          "$ref": "#/$defs/routeId"
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "actor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "visited": {
+          "type": "boolean"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "prefixItems": [
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actionLabel": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "frame": {
+          "type": "object",
+          "required": [
+            "index",
+            "round",
+            "phase",
+            "done"
+          ],
+          "properties": {
+            "index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "round": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "phase": {
+              "type": "string"
+            },
+            "done": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "route": {
+      "type": "object",
+      "required": [
+        "id",
+        "base",
+        "fork",
+        "tip",
+        "seenThrough",
+        "settings"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/routeId"
+        },
+        "base": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/routeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fork": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nodeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tip": {
+          "$ref": "#/$defs/nodeId"
+        },
+        "seenThrough": {
+          "type": "integer",
+          "minimum": -1
+        },
+        "settings": {
+          "type": "object",
+          "required": [
+            "mode",
+            "steps",
+            "seed",
+            "band",
+            "engineVersion",
+            "ruleVersion"
+          ],
+          "properties": {
+            "mode": {
+              "type": "string"
+            },
+            "steps": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "band": {
+              "type": "string"
+            },
+            "engineVersion": {
+              "type": "string"
+            },
+            "ruleVersion": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

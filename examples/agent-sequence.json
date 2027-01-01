@@ -1,0 +1,23 @@
+{
+  "name": "首轮试走 · 复奏",
+  "format": "weishu-agent/1",
+  "kind": "sequence",
+  "control": "play",
+  "actions": [
+    [
+      "buy",
+      0
+    ],
+    [
+      "deploy",
+      1,
+      9,
+      3,
+      "RIGHT"
+    ],
+    [
+      "buy",
+      1
+    ]
+  ]
+}

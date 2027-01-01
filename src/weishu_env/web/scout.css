@@ -1,0 +1,129 @@
+/* Both panels follow the current replay frame, without covering the action controls. */
+#map-stage{position:relative;min-width:0;container:stage / inline-size}
+.arena{container:arena / inline-size}
+.map-head{gap:10px}
+.map-head h2,#map{min-width:0}
+#map{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#legend{margin-left:auto}
+#legend button{height:27px;white-space:nowrap;flex:none}
+#legend #ban-toggle svg{color:#84d8ee}
+#legend #scout-toggle svg{color:#ffb49d}
+#legend button[aria-expanded=true]{background:#174449;color:#a6fdeb;border-color:#4c9e96}
+#legend #scout-toggle[aria-expanded=true]{background:#492e2c;border-color:#a85c50;color:#ffd9ce}
+#legend #terrain-key{flex:1;min-width:0;overflow:hidden}
+#legend #terrain-key>span{flex-shrink:0}
+.map-content{display:grid;grid-template-columns:minmax(0,1fr) 0px;position:relative;isolation:isolate}
+#board{grid-column:1;grid-row:1;min-width:0}
+#map-stage.with-scout .map-content{grid-template-columns:minmax(0,1fr) clamp(246px,33%,350px)}
+#scout,#ban-panel{display:flex;flex-direction:column;background:#111e2b;border:1px solid #34475a;border-radius:11px;overflow:hidden;min-height:0;min-width:0}
+#scout{grid-column:2;grid-row:1;margin-left:10px;position:absolute;inset:0;z-index:1}
+#ban-panel{position:absolute;inset:0;z-index:4;background:linear-gradient(140deg,#162433,#101c29);padding:0 13px 10px}
+#ban-overlay{flex:1;min-height:0;min-width:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#ban-panel .scout-top{margin-bottom:7px;padding-inline:0}
+.scout-top{display:flex;flex-shrink:0;align-items:center;gap:7px;justify-content:space-between;padding:5px 9px 5px 13px;border-bottom:1px solid #2a3d4e}
+.scout-top h3{display:flex;flex-wrap:wrap;gap:3px 8px;align-items:baseline;color:#eaf3fc;font-size:14px}
+.scout-top small{font-size:12px;color:#acbdcf;font-weight:400}
+.scout-top .link{height:26px;width:26px;color:#cbdaea}
+#scout-content{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#426175 transparent;padding:6px 8px}
+#scout-content:focus-visible{outline-offset:-2px}
+#scout section{border-radius:7px;overflow:hidden;--lane:#ffb4a5;--lane-bg:#412c31}
+#scout section[data-scout-group=lower]{--lane:#ffd193;--lane-bg:#3a342c}
+#scout section:is([data-scout-group=unknown],[data-scout-group=other]){--lane:#afc7eb;--lane-bg:#23394c}
+#scout .lane-head{display:flex;width:100%;justify-content:space-between;background:var(--lane-bg);color:var(--lane);font-weight:600;border:1px solid transparent;padding:4px 7px;font-size:12px;gap:5px}
+#scout .lane-head span{display:flex;align-items:center;gap:5px}
+#scout .lane-head small{font-weight:600;font-size:12px;line-height:1.2}
+#scout .lane-head:hover,#scout .lane-head[aria-pressed=true]{border-color:var(--lane)}
+#scout .enemy-lines{padding:3px 0 5px}
+.scout-enemy{display:flex;align-items:center;text-align:left;gap:7px;border:0;background:none;width:100%;justify-content:space-between;font-size:12px;color:#d9e6f4;padding:4px 7px;min-height:23px}
+.scout-enemy:hover{color:white}
+.scout-enemy .enemy-mark{width:25px;flex:none}
+.scout-enemy .scout-name{flex:1;min-width:0}
+#scout .scout-enemy.card-picked,#scout .scout-times.card-picked{background:#22433f;color:#effff9;box-shadow:inset 3px 0 #74ffe2}
+#scout .scout-enemy.card-picked .scout-qty{color:#aeffed}
+#scout .scout-enemy:focus-visible,#scout .scout-times:focus-visible{outline-offset:-2px}
+.scout-enemy.entry-focus{background:color-mix(in srgb,var(--lane) 9%,transparent);color:#fff}
+.scout-enemy.entry-focus .scout-qty{color:var(--lane)}
+.scout-name{display:flex;flex-wrap:wrap;white-space:normal;overflow-wrap:anywhere;align-items:center;gap:4px}
+.scout-name small{font-size:11px;font-weight:400;color:#efc385;background:#3e3028;border-radius:4px;padding:0 4px}
+.scout-qty{font:12px var(--mono);color:#bdd3e8;white-space:nowrap}
+#scout .scout-top{gap:4px;padding-inline:8px 5px}
+#scout .scout-times{width:auto;margin-left:auto;padding:3px 5px;color:#a0c9eb;font-size:12px}
+.scout-empty{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+#board:not(.terrain-only) [data-scout-lane]{cursor:pointer}
+#board:not(.terrain-only) [data-scout-lane]:is(.lane-focus,:hover){outline:2px solid #ffb5a6;outline-offset:-2px}
+#board:not(.terrain-only) [data-scout-lane=lower]:is(.lane-focus,:hover){outline-color:#ffd193}
+@container arena (max-width:840px){
+  #legend #terrain-key{display:none}
+  .map-head #legend{gap:5px}
+  #legend button{padding-inline:6px}
+}
+@container arena (max-width:580px){
+  .map-head{flex-wrap:wrap;gap:7px}
+  .map-head h2{width:100%}
+  .map-head #legend{width:100%;flex-wrap:wrap;justify-content:flex-start;gap:6px}
+  #legend #map-field{order:1}
+  #legend #map-field:empty{display:none}
+  #legend button{height:32px;padding-inline:8px}
+}
+@container stage (min-width:590px){
+  #map-stage.with-scout #board:not(.zoom-map) .unit .name{font-size:clamp(11px,1.15cqw,12px);max-width:calc(100% - 2px)}
+  #map-stage.with-scout #board:not(.zoom-map) .unit .facing{right:2px}
+  #map-stage.with-scout #board:not(.zoom-map) .unit .facing.left{left:2px;right:auto}
+  #map-stage.with-scout #board:not(.zoom-map) .terrain-mark span{display:none}
+}
+@container stage (min-width:590px) and (max-width:817px){
+  #map-stage.with-scout #board:not(.zoom-map){padding-inline:3px;gap:2px}
+  #map-stage.with-scout #board:not(.zoom-map) .unit .portrait{width:19px}
+  #map-stage.with-scout #board.has-margin:not(.zoom-map){grid-template-columns:12px repeat(2,minmax(9px,.3fr)) repeat(9,minmax(0,1fr))}
+  #map-stage.with-scout #board.has-margin:not(.zoom-map)[data-field=bossR]{grid-template-columns:12px repeat(9,minmax(0,1fr)) repeat(2,minmax(9px,.3fr))}
+  #map-stage.with-scout #board:not(.zoom-map) .unit{padding:0}
+  #map-stage.with-scout #board:not(.zoom-map) .unit .name{font-size:10px;letter-spacing:-.3px;max-width:100%;overflow:hidden;white-space:nowrap}
+  #map-stage.with-scout #board:not(.zoom-map) .unit .facing{right:1px;font-size:8px}
+  #map-stage.with-scout #board:not(.zoom-map) .unit .facing.left{right:auto;left:1px}
+  #map-stage.with-scout #board:not(.zoom-map) .unit .role-face>.class-mark{width:11px;height:11px;left:-3px}
+  #map-stage.with-scout #board:not(.zoom-map) .unit:has(.facing.left) .role-face>.class-mark{right:-3px;left:auto}
+}
+@container stage (width < 590px){
+  #map-stage.with-scout .map-content{grid-template-columns:minmax(0,1fr)}
+  #scout{position:static;grid-column:1;grid-row:2;margin:8px 0 0;max-height:clamp(146px,41dvh,325px)}
+  #scout-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  #scout-content section:only-of-type,.scout-times,.scout-empty{grid-column:1/-1}
+  .scout-empty{flex-direction:row;padding:10px}
+  .scout-enemy{min-height:32px;padding:6px 4px}
+  #scout .lane-head{padding:6px 5px}
+  #ban-panel{padding-inline:8px}
+  #map-stage:has(#ban-panel:not([hidden])) .map-content{min-height:clamp(235px,40dvh,350px)}
+  .scout-top .link{width:31px;height:31px}
+}
+@media(prefers-reduced-motion:no-preference){
+  @container stage (min-width:590px){
+    .map-content:not(:has(.zoom-map)){transition:grid-template-columns .18s cubic-bezier(.2,.7,.3,1)}
+  }
+  #scout:not([hidden]){animation:showScout .17s ease-out}
+  #ban-panel:not([hidden]){animation:showRestrictions .14s ease-out}
+}
+@keyframes showScout{from{transform:translateX(8px);opacity:.3}to{transform:translateX(0);opacity:1}}
+@keyframes showRestrictions{from{opacity:.3}to{opacity:1}}
+
+@media(max-width:610px){
+  #board:not(.zoom-map) .unit .name{max-width:100%;letter-spacing:-.25px}
+}
+@media(max-width:355px){
+  #board:not(.zoom-map) .unit .name{max-width:118%;transform:scaleX(.84);letter-spacing:-.48px}
+  #scout .lane-head,.scout-enemy{padding-inline:4px}
+  #scout .scout-name{font-size:11px;gap:3px}
+  .scout-enemy{gap:2px}
+  #scout-content{padding-inline:5px}
+}
+@container stage (width < 445px){
+  #scout-content{display:block}
+  .scout-enemy{padding:4px 7px;gap:7px;min-height:32px}
+  .scout-enemy .enemy-mark{width:22px}
+  #scout .scout-name{font-size:12px}
+}
+@media(pointer:fine){
+  @container stage (min-width:590px){
+    .scout-enemy{padding-block:2px;min-height:26px}
+    .scout-enemy .enemy-mark{width:22px}
+  }
+}

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>训练监控 · 对局实验室</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/training.css">
+  <!-- viewer:opening-tips -->
+  <script defer src="/training.js"></script>
+</head>
+<body>
+  <header class="bar"><div>
+    <span class="mark"><svg viewBox="0 0 36 39" aria-hidden="true"><path d="M2 6L18 1L34 6V22L18 37L2 22Z" fill="#163f3c" stroke="#68e8c3" stroke-width="2"/><path d="M8 11L18 7L28 11L18 15Z M8 15L18 19L28 15V20L18 29L8 20Z" fill="#68e8c3"/><path d="M18 19V29L28 20V15Z" fill="#2ebc9f"/></svg>卫戍模型</span>
+    <nav aria-label="切换页面">
+      <a class="lab" href="/" hidden>对局实验室</a>
+      <a data-workbench hidden href="/studio">模型试跑</a>
+      <a aria-current="page" href="/training">训练监控</a>
+      <a href="/progress">采集进度</a>
+      
+    </nav>
+    <a data-workbench hidden class="manual" href="/guide#training" target="_blank" rel="noopener">接入手册 ↗</a>
+  </div></header>
+<main>
+  <div class="heading">
+    <h1>训练监控</h1>
+    <div class="sync">
+      <span id="sync" role="status">正在读取…</span>
+      <button id="refresh" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M4 20v-6h6M5 8a8 8 0 0 1 15 2M4 14a8 8 0 0 0 15 2"/></svg>
+        刷新
+      </button>
+    </div>
+    <label id="chooser" hidden>实验<select id="run" aria-label="选择实验"></select></label>
+    <button id="connect-trainer" type="button" aria-controls="guide">接入外部训练器</button>
+    <button id="new-job" data-workbench hidden class="primary" type="button" aria-haspopup="dialog" disabled>＋ 新建教学训练</button>
+  </div>
+  <p id="error" class="warning" role="alert" hidden></p>
+  <p id="notice" class="warning" role="status" hidden></p>
+  <p id="job-error" class="warning" role="alert" hidden></p>
+  <section id="job" hidden>
+    <div class="job-header">
+      <b id="job-name"></b><span id="job-id"></span>
+      <button id="job-go" type="button" class="text">查看实验</button>
+      <span id="job-count" role="status"></span>
+      <button id="cancel-job" type="button" hidden>停止作业</button>
+    </div>
+    <progress id="job-progress" max="1" value="0" aria-label="教学作业已结算局数"></progress>
+    <p id="job-description"></p>
+  </section>
+  <section id="empty" hidden>
+    <div class="signal" aria-hidden="true">
+      <svg viewBox="0 0 58 58" width="56" height="56">
+        <path d="M8 17 29 6l21 11-21 11ZM8 28l21 11 21-11M8 39l21 11 21-11"/>
+        <circle cx="29" cy="17" r="2"/>
+      </svg>
+    </div>
+    <div><h2 id="empty-title">还没有训练记录</h2>
+      <p id="empty-info">首次上报后，这里会显示实时指标与训练日志。</p>
+      <p id="empty-invite" data-workbench hidden>点「新建教学训练」，选择单人难度和开局。训练完成后可直接试跑或导出权重。</p>
+    </div>
+  </section>
+  <div id="content" hidden>
+    <section class="overview">
+      <div class="run-header">
+        <div><span id="state"></span><strong id="model"></strong><span id="algorithm"></span></div>
+        <time id="updated"></time>
+      </div>
+      <dl class="summary">
+        <div><dt>累计环境决策</dt><dd id="env-steps"></dd></div>
+        <div><dt>模型更新次数</dt><dd id="step"></dd></div>
+        <div><dt>最新训练损失</dt><dd id="latest-loss"></dd></div>
+        <div><dt>最近决策速度 <small>步/秒</small></dt><dd id="throughput"></dd></div>
+        <div id="sample-cell" hidden><dt>累计训练样本</dt><dd id="samples"></dd></div>
+        <div id="reward-cell"><dt>最近平均回报</dt><dd id="reward"></dd></div>
+      </dl>
+      <div id="resources" hidden aria-label="训练器上报的资源用量"></div>
+      <p id="stale" hidden></p>
+    </section>
+    <section id="live-panel" hidden aria-labelledby="live-title">
+      <div class="live-head">
+        <h2 id="live-title">训练曲线</h2>
+        <span id="live-status"></span>
+        <span class="live-spacer"></span>
+        <label>显示区间<select id="live-span">
+          <option value="0">当前窗口</option><option value="60">最近 60 次更新</option><option value="20">最近 20 次更新</option>
+        </select></label>
+        <button type="button" id="live-toggle" hidden aria-expanded="false" aria-controls="live-grid">全部指标</button>
+      </div>
+      <div id="live-grid"></div>
+      <p id="live-note"></p>
+    </section>
+    <div class="dashboard">
+      <section class="chart-panel">
+        <div class="subhead">
+          <h2>单项分析</h2>
+          <select id="metric" aria-label="选择观察指标"></select>
+          <div class="compare-bar" id="compare-bar" hidden>
+            <label>按更新次数对比<select id="compare-run" aria-label="选择对比实验"></select></label>
+          </div>
+        </div>
+        <div id="comparison" hidden>
+          <div class="alignment">
+            <div id="aligned-steps">
+              <span id="current-count"></span><span id="reference-count"></span>
+              <span id="shared-count"></span>
+              <button type="button" class="text" id="last-shared"></button>
+            </div>
+            <p id="compare-note" hidden></p>
+            <button type="button" class="text" id="compare-toggle" aria-expanded="false" aria-controls="compare-conditions">
+              <span id="compare-caption">核对设置</span>
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+            </button>
+          </div>
+          <div id="compare-conditions" hidden>
+            <table aria-label="两次实验上报的设置">
+              <thead><tr><th scope="col">设置</th><th scope="col">当前实验</th><th scope="col">对比实验</th></tr></thead>
+              <tbody id="compare-rows"></tbody>
+            </table>
+            <p>统计限当前窗口。同一更新只计一次。蓝色虚线与定位使用该指标最后一次有效读数。</p>
+          </div>
+        </div>
+        <p id="chart-note" role="status" hidden></p>
+        <p id="no-points" hidden>尚未收到完整的指标行。</p>
+        <div id="plot-area">
+          <div class="reading">
+            <div><b id="value"></b> <small id="unit"></small></div>
+            <span id="mean-value" hidden></span>
+            <span id="compare-value" hidden></span>
+            <label><input type="checkbox" id="smooth">近 5 点均值</label>
+          </div>
+          <svg id="chart" role="img" aria-label="指标变化曲线"></svg>
+          <div class="scrub">
+            <input id="sample" type="range" min="0" max="0" value="0" aria-label="逐点查看上报记录">
+            <button id="follow" class="text" type="button" disabled>跟随最新</button>
+          </div>
+          <div class="settings">
+            <label>横轴<select id="axis" aria-label="选择横轴">
+              <option value="envSteps">环境决策数</option>
+              <option value="step">模型更新次数</option>
+              <option value="atMs">本地时间</option>
+              <option value="seq">上报序号</option>
+            </select></label>
+            <span id="window"></span>
+            <time id="point-time"></time>
+            <a id="point-link" class="lab" hidden>查找该步对局 ↗</a>
+          </div>
+          <p id="explain"></p>
+        </div>
+      </section>
+      <aside>
+        <section id="artifact" hidden>
+          <h2>模型记录</h2>
+          <p id="artifact-name"></p>
+          <p id="artifact-check"></p>
+          <details id="artifact-digest"><summary></summary><code></code></details>
+          <a id="artifact-games">查看同一权重的对局 ↗</a>
+          <div class="artifact-actions" id="artifact-actions">
+            <a class="primary" id="artifact-trial" target="_blank" rel="noopener">试跑模型 ↗</a>
+            <button type="button" id="artifact-save">导出权重</button>
+          </div>
+        </section>
+        <section>
+          <h2>独立评估</h2>
+          <p id="no-eval">还没有同条件评估计数。训练回报和损失不能代替通关率。</p>
+          <div id="evaluation" hidden>
+            <p id="eval-note"></p>
+            <div class="rate">进入首领战<b id="boss-rate"></b></div>
+            <div class="rate">胜利<b id="win-rate"></b></div>
+            <p id="eval-time"></p>
+            <a id="eval-link" class="lab" hidden>查找同一步的对局 ↗</a>
+          </div>
+        </section>
+        <section>
+          <h2>实验信息</h2>
+          <dl id="info"></dl>
+          <a id="run-link" class="lab" hidden>查找本次实验的对局 ↗</a>
+          <p id="independent" hidden>独立监控模式。请打开完整对局实验室查看模型记录。</p>
+        </section>
+      </aside>
+    </div>
+    <section id="eval-history" hidden>
+      <details>
+        <summary>评估历史 <span id="eval-count"></span></summary>
+        <p id="eval-caption"></p>
+        <div tabindex="0" aria-label="独立评估历史">
+          <table>
+            <thead><tr><th>更新</th><th>发起局数</th><th>进入首领战</th><th>胜利</th><th>胜率的 95% 区间</th><th>上报时间</th></tr></thead>
+            <tbody id="eval-rows"></tbody>
+          </table>
+        </div>
+        <p>点击更新定位曲线。同一步只显示最后一次评估。区间按独立对局的 Wilson 方法估算，重复种子会让区间看起来过窄。</p>
+      </details>
+    </section>
+    <section id="logs">
+      <div class="log-head">
+        <h2>训练日志 <small id="log-count"></small></h2>
+        <input type="search" id="log-search" placeholder="搜索消息、状态或更新步" aria-label="筛选当前窗口日志" maxlength="80">
+        <label><input id="messages" type="checkbox">仅看消息</label>
+        <button id="log-filtered" type="button" hidden>导出筛选</button>
+        <button id="log-export" type="button">导出本窗口</button>
+        <button id="log-all" type="button" hidden>导出完整日志</button>
+      </div>
+      <p id="history-status" role="status" hidden></p>
+      <p id="log-none" hidden></p>
+      <div id="log-window" tabindex="0" aria-label="近期训练日志，最新在前">
+        <table>
+          <thead><tr><th>上报时间</th><th>更新</th><th>环境决策</th><th id="log-metric">训练损失</th><th>状态与消息</th></tr></thead>
+          <tbody id="log-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <p class="footnote">“—”表示该点没有此项读数。曲线只连接连续的有效点。时间均按本机时区显示。</p>
+  </div>
+  <details id="guide">
+    <summary>接入自己的训练器</summary>
+    <div class="guide-body">
+      <div>
+        <h2>把训练日志送到这里</h2>
+        <p>在自己的程序里选择算法、优化器与学习率策略。每次参数更新后上报这次实际使用的学习率。这里只读取指标，不会启动或修改你的程序。</p>
+        <p>每次实验使用新标识。支持自定义曲线、分组学习率和资源用量，未上报的指标留空。</p>
+        <p>默认目录为 <code>outputs/training</code>。自定目录时，请与 <code>--training-root</code> 保持一致。</p>
+        <p><a data-workbench hidden href="/guide#training" target="_blank" rel="noopener">查看接入与权重发布步骤 ↗</a></p>
+      </div>
+      <div class="example">
+        <div><span>Python · 接入示例</span><button type="button" id="copy">复制代码</button></div>
+        <pre tabindex="0"><code id="snippet">from pathlib import Path
+from weishu_env.training_metrics import TrainingWriter
+
+def record(run_id, algorithm, model, summaries):
+    with TrainingWriter(
+        Path("outputs/training"), run_id,
+        algorithm=algorithm, model=model,
+    ) as writer:
+        for update, decisions, loss, lr_used in summaries:
+            writer.log(update, {
+                "loss": loss,
+                "learning_rate": lr_used,
+            }, env_steps=decisions)</code></pre>
+      </div>
+    </div>
+  </details>
+</main>
+<dialog id="lesson" aria-labelledby="lesson-title">
+  <form id="lesson-form">
+    <div class="subhead">
+      <h2 id="lesson-title">新建教学训练</h2><button type="button" id="cancel-form" aria-label="关闭">×</button>
+    </div>
+    <div class="plan">
+      <b>模仿学习</b><span>CPU · 无画面</span>
+      <p>每组按所选顺序各打一局，训练共享评分器。使用自己的算法时，请从监控页接入外部训练器。</p>
+    </div>
+    <p id="lesson-loading" role="status">正在读取可用开局…</p>
+    <div id="lesson-setup" hidden>
+      <div class="parameters">
+        <label>单人难度<select id="lesson-mode" required></select></label>
+        <label>采样组数<select id="cycles"><option value="1">1 组</option><option value="2">2 组</option><option value="3">3 组</option><option value="4">4 组</option><option value="5">5 组</option><option value="6">6 组</option></select></label>
+        <label>教学起始种子<input type="number" id="lesson-seed" min="3900000000" max="3900999999" step="1" required></label>
+      </div>
+      <details id="optimizer-settings">
+        <summary>优化器设置</summary>
+        <label>学习率策略<select id="schedule"><option value="default">默认 0.05</option><option value="fixed">固定</option><option value="linear">线性衰减</option><option value="cosine">余弦衰减</option></select></label>
+      <div id="rate-settings" hidden>
+        <div class="parameters">
+          <label><span id="rate-label">初始学习率</span><input type="number" id="rate" min="0" max=".1" step="any" value=".05" required></label>
+          <label id="rate-end-field">结束学习率<input type="number" id="rate-end" min="0" max=".1" step="any" value=".005" required></label>
+          <label id="rate-duration">降到终值的更新步<input type="number" id="rate-steps" min="2" max="1000000" value="50" required></label>
+          <svg id="rate-preview" viewBox="0 0 122 46" aria-label="学习率变化预览" role="img"><path d="M3 3V43H119"></path><path id="rate-path"></path></svg>
+        </div>
+        <p id="rate-note" role="status"></p>
+      </div>
+      </details>
+      <p id="lesson-rule-note" hidden></p>
+      <div class="pool-head">
+        <b id="lesson-pool-heading">开局选择</b>
+        <div>
+          <button type="button" id="lesson-common">常用池</button>
+          <button type="button" id="lesson-all">全选</button>
+          <button type="button" id="lesson-clear">清空</button>
+        </div>
+      </div>
+      <div class="pool-tools">
+        <input type="search" id="lesson-search" aria-label="搜索开局或指令" placeholder="搜索开局或指令" autocomplete="off">
+        <button type="button" id="lesson-picked" aria-pressed="false" aria-controls="lesson-bands">只看已选</button>
+      </div>
+      <div id="lesson-bands" role="group" aria-labelledby="lesson-pool-heading"></div>
+      <p id="lesson-no-match" role="status" hidden></p>
+      <p id="limits">每局种子依次加 1。训练日志和权重单独保存。</p>
+    </div>
+    <p class="warning" id="form-error" role="alert" hidden></p>
+    <div class="submit">
+      <output id="lesson-total" aria-live="polite"></output>
+      <button id="launch" class="primary" type="submit" disabled>开始训练</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>模型试跑 · 卫戍模型</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/studio.css">
+  <link rel="stylesheet" href="/effects.css">
+  <script defer src="/portraits.js"></script>
+  <script defer src="/openings.js"></script>
+  <script defer src="/effects.js"></script>
+  <script defer src="/studio.js"></script>
+</head>
+<body>
+<header class="bar"><div>
+  <a class="mark" href="/"><svg viewBox="0 0 36 39" aria-hidden="true"><path d="M2 6L18 1L34 6V22L18 37L2 22Z" fill="#163f3c" stroke="#68e8c3" stroke-width="2"/><path d="M8 11L18 7L28 11L18 15Z M8 15L18 19L28 15V20L18 29L8 20Z" fill="#68e8c3"/><path d="M18 19V29L28 20V15Z" fill="#2ebc9f"/></svg>卫戍模型</a>
+  <nav aria-label="实验室"><a href="/">对局实验室</a><a href="/studio" aria-current="page">模型试跑</a><a href="/training">训练监控</a><a href="/progress">采集进度</a></nav>
+  <a class="manual" href="/guide" target="_blank" rel="noopener"><i data-g="book"></i>接入手册 ↗</a>
+</div></header>
+<main>
+  <div class="heading">
+    <h1>模型试跑</h1>
+    <span class="signal" id="connection" role="status">正在读取本机目录…</span>
+    <button id="pair-toggle" class="outline" type="button" hidden aria-expanded="false" aria-controls="pairs">跨种子配对</button>
+    <button id="refresh" type="button"><i data-g="refresh"></i>刷新列表</button>
+  </div>
+  <p class="alert" id="error" role="alert" hidden></p>
+  <!-- studio:access -->
+  <div class="workspace">
+    <div id="choices">
+      <section class="shelf">
+        <div class="row"><h2><span>01</span>选择模型</h2><a class="action" href="/training">去训练 <i data-g="arrow"></i></a></div>
+        <div class="tabline">
+          <div role="group" aria-label="模型来源" class="tabs">
+            <button data-source="models" type="button" aria-pressed="true">模型库 <span id="model-count">0</span></button>
+            <button data-source="agents" type="button" aria-pressed="false">本机 Agent <span id="agent-count">0</span></button>
+          </div>
+          <input type="file" id="policy-file" hidden accept=".npz,.json">
+          <button id="import" class="outline" type="button" aria-describedby="import-hint"><i data-g="import"></i>导入文件</button>
+        </div>
+        <div id="models" class="options" aria-label="可用模型"></div>
+        <div id="agents" hidden>
+          <div id="agent-list" class="options"></div>
+          <p class="hint" id="agent-hint" hidden>列表显示登记信息和本页上一次试跑结果。点击「开始试跑」时才连接程序。</p>
+          <div class="callout" id="empty-agent" hidden>
+            <span class="plate"><i data-g="socket"></i></span>
+            <div><b>还没有登记的 Agent</b><p>在项目终端启动自己的程序，再刷新列表。</p></div>
+            <a href="/guide#agent" target="_blank" rel="noopener">看接入步骤 ↗</a>
+          </div>
+        </div>
+        <p class="hint" id="import-hint"><span>可拖入权重、操作序列或原局回放。</span><a href="/guide#replay" target="_blank" rel="noopener">如何复现对局 ↗</a><a href="/guide#weights" target="_blank" rel="noopener">支持的格式 ↗</a></p>
+        <div id="drag" hidden>松开以导入文件</div>
+      </section>
+      <section id="recording" hidden aria-labelledby="recording-title">
+        <div class="row">
+          <h2 id="recording-title"><span>02</span>原局起点</h2>
+          <button type="button" class="link" id="take-start">沿用起点换模型 <i data-g="arrow"></i></button>
+        </div>
+        <div class="record-setup">
+          <div id="record-band"></div>
+          <div id="record-map"></div>
+          <div class="record-facts">
+            <small>实际种子</small><strong id="record-seed"></strong><p id="record-request"></p>
+          </div>
+        </div>
+        <div class="record-readout">
+          <b id="record-rounds"></b><div id="record-timeline" role="img"></div>
+          <span id="record-moves"></span>
+        </div>
+        <p class="hint">原局按记录逐步复现。想看模型如何临场决策，点「沿用起点换模型」。<a href="/guide#live" target="_blank" rel="noopener">接入自己的策略 ↗</a></p>
+      </section>
+      <section class="game" id="setup">
+        <div class="row studio-setup-head">
+          <h2><span>02</span>设置开局</h2>
+          <label class="mode studio-rules"><i data-g="model"></i>规则版本<select id="studio-version" aria-label="规则版本"></select></label>
+          <label class="mode">难度<select id="mode" aria-label="单人难度"></select></label>
+        </div>
+        <div class="legacy" id="legacy" hidden>
+          <button id="reuse-origin" type="button" hidden>使用文件中的开局</button>
+          <button id="reuse-current" type="button" hidden>沿用实验室本局</button>
+          <button id="standard" type="button" hidden>还原默认配装和规则</button>
+        </div>
+  <!-- studio:config -->
+        <div class="row sub">
+          <h3>开局策略 <small id="band-summary"></small></h3>
+          <div class="inline"><button class="link" id="six" type="button">选训练六种</button><button class="link" id="all-bands" type="button" aria-haspopup="dialog">更多开局 <i data-g="arrow"></i></button></div>
+        </div>
+        <div class="tiles" id="bands" role="group" aria-label="选择开局策略"></div>
+        <div class="row sub">
+          <h3>地图 <small id="map-summary"></small></h3>
+          <div class="inline"><button class="link" type="button" id="any-map">按难度随机</button><button class="link" type="button" id="every-map">全选</button></div>
+        </div>
+        <div class="maps" id="maps" role="group" aria-label="选择地图"></div>
+        <p id="maps-note" class="hint">单选固定，多选时每局等概率抽取。</p>
+      </section>
+    </div>
+    <aside>
+      <section class="console" id="configuration" tabindex="-1">
+        <div class="head"><i data-g="launch"></i><h2>运行配置</h2><span class="tag" id="scope">单人</span></div>
+        <h3 id="name">请选择模型</h3>
+        <p id="detail"></p>
+        <p id="agent-history" role="status" hidden></p>
+        <dl class="facts">
+          <div><dt>开局</dt><dd id="selected-band"></dd></div>
+          <div><dt>地图</dt><dd id="selected-map"></dd></div>
+          <div><dt id="prefs-title">配装与规则</dt><dd id="prefs">默认</dd></div>
+        </dl>
+        <fieldset id="seed-panel">
+          <div class="row">
+            <label for="fixed"><i data-g="shuffle"></i>固定种子</label>
+            <input type="checkbox" role="switch" id="fixed">
+          </div>
+          <div class="address" id="seeds" hidden>
+            <label>对局种子<input id="seed" inputmode="numeric" autocomplete="off" value="3901000001" maxlength="10"></label>
+            <label id="draw-label">开局签号<input id="draw" inputmode="numeric" autocomplete="off" value="0" maxlength="10"></label>
+          </div>
+        </fieldset>
+        <button id="pair-return" class="link" type="button" hidden>回到跨种子配对 ↓</button>
+        <p id="sequence-note" hidden></p>
+        <div class="launch">
+          <a id="jump-plan" href="#configuration">运行配置</a>
+          <button id="start" class="primary" disabled type="button"><i data-g="play"></i>开始试跑</button>
+          <button id="stop" class="stop" hidden type="button"><i data-g="stop"></i>停止试跑</button>
+          <p id="status" role="status">每局重新抽取随机种子</p>
+        </div>
+      </section>
+      <section class="outcome" id="result" tabindex="-1" hidden>
+        <div class="row"><h2>本次结果</h2><b id="verdict"></b></div>
+        <h3 id="result-name"></h3><p id="result-intro"></p>
+        <div class="origin-note" id="result-origin" hidden>
+          <button type="button" class="link" aria-describedby="result-why"><i data-g="repeat"></i><span id="repeat-count"></span></button>
+          <span id="result-why" role="tooltip"></span>
+        </div>
+        <div class="numbers">
+          <div><span id="moves-title">模型决策</span><b id="moves"></b></div>
+          <div><span id="mean-title">平均用时</span><b id="mean"></b></div>
+          <div><span id="p95-title">P95</span><b id="p95"></b></div>
+        </div>
+        <p class="hint" id="reason"></p>
+  <!-- studio:results -->
+        <a class="primary" id="replay" target="_blank" rel="noopener">打开对局回放 <i data-g="arrow"></i></a>
+        <div class="row more"><button type="button" class="link" id="same">固定这次开局</button><button type="button" class="link" id="export">导出操作序列</button></div>
+      </section>
+      <p class="estimate" id="estimate" hidden>当前难度的敌人强度含估计值。</p>
+    </aside>
+  </div>
+  <section id="pairs" hidden aria-labelledby="pair-title" tabindex="-1">
+    <div class="row">
+      <h2 id="pair-title">跨种子配对</h2>
+      <button class="link" type="button" id="pair-edit">更换模型或开局 ↑</button>
+    </div>
+    <div class="pair-sides">
+      <div><div class="row"><strong>A　对照</strong><button id="pair-pin" type="button" class="link">将当前模型设为 A</button></div>
+        <b id="pair-a"></b><button id="pair-reset" type="button" hidden class="link">恢复平台默认策略</button></div>
+      <div><div class="row"><strong>B　当前模型</strong><button id="pair-file" type="button" class="link">导入另一个文件</button></div>
+        <b id="pair-b"></b><p id="pair-info"></p></div>
+    </div>
+    <div class="pair-seeds"><label for="pair-seeds">种子清单</label>
+      <input id="pair-seeds" value="17, 1223, 3617, 7019, 9337, 16057" maxlength="1536" spellcheck="false" aria-describedby="pair-help">
+      <button id="pair-generate" type="button">随机 20 个</button>
+      <button id="pair-start" class="primary" type="button">开始配对</button>
+      <button id="pair-stop" class="stop" type="button" hidden>停止</button>
+    </div>
+    <p id="pair-help">可输入 1–100 或用逗号分隔，最多 100 个。两边共用上方开局设置，单局的固定种子不参与。</p>
+    <p id="pair-warning" role="alert" hidden></p>
+    <div id="pair-output" hidden>
+      <div class="row pair-line"><h3 id="pair-progress" role="status"></h3>
+        <div class="inline"><button id="pair-resume" class="link" type="button" hidden>继续未完成项</button>
+        <select id="pair-format" aria-label="报告格式"><option value="json">JSON 完整报告</option><option value="csv">CSV 明细</option></select>
+        <button type="button" id="pair-export">另存报告</button></div>
+      </div>
+      <progress id="pair-bar" max="1" value="0" aria-label="配对任务进度"></progress>
+      <p id="pair-frozen"></p>
+      <div id="pair-kpis"></div>
+      <p id="pair-evidence"></p>
+      <div class="row pair-line"><h3>逐种子对照</h3>
+        <select id="pair-filter" aria-label="筛选配对结果"><option value="all">全部请求</option><option value="split">胜负不同</option><option value="excluded">未计入</option></select></div>
+      <div class="pair-scroll" tabindex="0" aria-label="逐种子结果，可横向滚动"><table>
+        <thead><tr><th>请求 → 实际</th><th>开局 · 地图</th><th>对照 A</th><th>当前 B</th><th>漏怪差</th><th>过关回合差</th><th>首领伤害差</th><th>计入情况</th></tr></thead>
+        <tbody id="pair-results"></tbody></table></div>
+      <p id="pair-note">点 A 或 B 的结果可回到首次不同操作，继续改选。所有差值按 B 减 A，负的漏怪差表示 B 漏得更少。</p>
+    </div>
+  </section>
+  <section id="history" hidden>
+    <div class="row">
+      <h2>本页最近试跑</h2>
+      <div class="origin-note" id="history-origin">
+        <button type="button" class="link" aria-describedby="origin-why"><span id="origin-count" aria-live="polite">来源统计</span><i data-g="info"></i></button>
+        <span id="origin-why" role="tooltip">只统计本页下方最近 8 条中的已结算试跑。内核、规则、难度和实际种子相同就算同一来源。换模型或开局仍算同源，成绩和回放分别保留。</span>
+      </div>
+    </div>
+    <div id="recent"></div>
+  </section>
+</main>
+<dialog id="catalog" aria-labelledby="catalog-title">
+  <div class="row"><h2 id="catalog-title">选择开局策略</h2><button type="button" id="close" aria-label="关闭"><i data-g="close"></i></button></div>
+  <div class="row search"><input type="search" id="query" placeholder="搜索名称或指令" aria-label="搜索名称或指令"><button type="button" id="none">清空</button><button type="button" id="select-all">全选可用</button></div>
+  <div id="roster" class="tiles" role="group" aria-label="全部可用开局"></div>
+  <div class="row footer"><p id="count" role="status"></p><button class="primary" type="button" id="confirm">确认选择</button></div>
+</dialog>
+</body>
+</html>

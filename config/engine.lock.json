@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "upstream": "Arknights-Stronghold-Rust",
+  "repository": "https://github.com/134820134820/Arknights-Stronghold-Rust.git",
+  "version": "v0.3.3",
+  "commit": "9fc8a15ffef0a74477b93eaacc7a063046d8aba9",
+  "cargo_lock_sha256": "ba7b45c1aa633ec93e0075429fd062bb8c834735015daafed761d33e9707acc3",
+  "binary": "simcore",
+  "season": "act3autochess@V3_1_1",
+  "pack": "r6",
+  "archive": "https://github.com/134820134820/Arknights-Stronghold-Rust/releases/download/v0.3.3/act3autochess-v3_1_1-data-r6.tar.gz",
+  "archive_sha256": "65f0ff58afd50fc803acd7b4e28719912e95c145ec925fd32a42f96811723386",
+  "rules_sha256": "ee5abfe7f044f317ff125d226f759a78911fb34b117c221c6f919485e3e0c774",
+  "tables": [
+    "backups",
+    "bands",
+    "bonds",
+    "bosses",
+    "chess",
+    "choices",
+    "config",
+    "effects",
+    "enemies",
+    "factions",
+    "garrisons",
+    "items",
+    "stages",
+    "tokens",
+    "tuning",
+    "waves"
+  ]
+}

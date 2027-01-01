@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>接入手册 · 卫戍模型</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/studio.css">
+  <script defer src="/guide.js"></script>
+</head>
+<body>
+<header class="bar"><div>
+  <a class="mark" href="/"><svg viewBox="0 0 36 39" aria-hidden="true"><path d="M2 6L18 1L34 6V22L18 37L2 22Z" fill="#163f3c" stroke="#68e8c3" stroke-width="2"/><path d="M8 11L18 7L28 11L18 15Z M8 15L18 19L28 15V20L18 29L8 20Z" fill="#68e8c3"/><path d="M18 19V29L28 20V15Z" fill="#2ebc9f"/></svg>卫戍模型</a>
+  <nav aria-label="实验室"><a href="/">对局实验室</a><a href="/studio">模型试跑</a><a href="/training">训练监控</a><a href="/progress">采集进度</a></nav>
+</div></header>
+<main class="guide">
+  <div class="heading"><h1>接入手册</h1></div>
+  <nav class="anchors" aria-label="手册目录"><a href="#start">首次试跑</a><a href="#replay">复现对局</a><a href="#live">接入搜索器</a><a href="#agent">自定义 Agent</a><a href="#weights">文件格式</a><a href="#training">训练与日志</a><a href="#errors">排查问题</a></nav>
+  <section id="start">
+    <div class="row"><h2><span>01</span>没有模型也可以先跑一局</h2><a href="/studio">打开试跑页 →</a></div>
+    <ol>
+      <li>选「优先部署 · 手写评分」。这份内置示例没有受过训练。</li>
+      <li>设好难度。点头像选中，再点一次取消。单选固定，多选等概率抽取。点「选训练六种」设置常用的六种策略。未选地图时按该难度的原规则抽取。</li>
+      <li>点「开始试跑」，结束后点「打开对局回放」。按空格播放，左右方向键逐步看。点模型名称检查每步耗时和合法候选编号。</li>
+    </ol>
+    <p><a href="/studio#pairs">跨种子配对 →</a> 默认由平台策略 A 对比当前模型 B。也可以先选一个模型，点「将当前模型设为 A」，再选另一个作 B。选择开局和地图，输入种子清单，点「开始配对」。按实际种子去重，点单局结果可回到首次分歧。若一边更早淘汰，累计漏怪也可能更少。</p>
+    <p>想换模型公平复跑一次，先点「固定这次开局」再换模型。查看器用实际开局、地图和种子重建局面。外部模型若会随机采样，还需要在自己的程序中固定随机状态。</p>
+    <p>想沿用装备、技能或原局设置，从实验室点「模型试跑」进入，再点「沿用实验室本局」。快捷入口旁的下拉箭头可把原局操作导出为 JSON，或按实验室里的自定义规则直接试走。</p>
+  </section>
+  <section id="replay">
+    <div class="row"><h2><span>02</span>让两个模型从同一局开始</h2><a href="/studio">打开模型试跑 →</a></div>
+    <p>先选开局池、地图池和难度，试跑一次。点击「固定这次开局」，再切换模型。核对实际开局、地图和种子。只改一项设置，更容易判断差异来自哪里。</p>
+    <h3>核对原局文件</h3>
+    <p>将带有起点、动作和回执的 <code>weishu-replay/1</code> 文件拖入试跑页，点「按原局复现」。程序会核对起点、每步阶段和动作，再比较公开结算。生成方需另核完整原生回执。点「沿用起点换模型」就能从同一局开始。</p>
+    <h3 id="live">使用自己的搜索器</h3>
+    <p>本机 Agent 每步接收公开观测和合法动作。可在自己的进程中完成候选生成、评分和搜索，再返回选中的动作序号。下方示例能直接运行。</p>
+  </section>
+  <section id="agent">
+    <h2><span>03</span>手里有自己的模型、搜索器或硬编码策略</h2>
+    <p>在项目根目录的 PowerShell 运行下面的示例，保持终端打开。回到「模型试跑」，点「刷新列表」→「本机 Agent」→「本机公开局面策略」。退出时按 Ctrl+C。</p>
+    <pre><code>.\.venv\Scripts\python.exe -X utf8 -B examples\serve_agent.py --public</code></pre>
+    <h3>规则与搜索</h3>
+    <p>把示例中的决策函数替换成自己的代码。每局调用一次工厂，动作编号从 0 开始，只对当前局面有效。简报、选盟约等均可接管，选择开局始终交给查看器。</p>
+    <pre><code>from weishu_env.viewer_adapter import serve_public
+from weishu_env.policy import CoveragePolicy
+
+def new_game():
+    policy = CoveragePolicy("band_bonus")
+    def decide(view, actions):
+        chosen = policy.choose(view["observation"], view["phase"], actions)
+        return actions.index(chosen)
+    return decide
+
+serve_public(new_game, name="我的规则策略")</code></pre>
+    <h3>大权重与自定义网络</h3>
+    <p>去掉命令末尾的 <code>--public</code> 可试用数值观测示例。将自己的代码放在已信任的本机运行环境中，加载一次权重，再用下面的接口登记。把 <code>policy</code> 换成已加载的模型，按需要在每局工厂内重置循环状态。</p>
+    <pre><code>from weishu_env.viewer_adapter import serve
+
+def new_game():
+    def decide(obs, mask):
+        return policy(obs, mask)
+    return decide
+
+serve(new_game, name="我的模型", max_actions=4096, control="all")</code></pre>
+    <p>模型接收 Gym 的公开数值观测和布尔合法掩码，返回合法整数编号。<code>control="play"</code> 从局内开始接管。适配器和查看器需使用同一份项目代码与登记目录。</p>
+    <p>架构和权重大小由本机推理程序决定。查看器不会运行上传的脚本，也不会加载任意 .pt、.pkl 或 .onnx 文件。请只启动自己信任的代码并核对权重来源。</p>
+  </section>
+  <section id="weights">
+    <h2><span>04</span>直接导入数值权重或操作序列</h2>
+    <p>点「导入文件」，或把一个文件拖进试跑页。以下命令会在项目的 <code>outputs/live-models</code> 中生成一个约 1.12 MiB 的未训练 NPZ 示例，不覆盖已有文件。</p>
+    <pre><code>.\.venv\Scripts\python.exe -X utf8 -B examples\serve_agent.py --make-weights</code></pre>
+    <ul>
+      <li><b>NPZ 评分器</b>　未压缩的 <code>numpy.savez</code> 文件。按 <code>w1,b1,w2,b2,…</code> 存 1 至 6 层连续小端 float32 权重和偏置。第一层接收 59 维候选特征，每层最多 2048 行，末层输出一个分数。隐藏层用 ReLU。每份不超过 32 MiB，只保留最近两份，30 分钟未使用就需重新导入。</li>
+      <li><b>JSON 评分器</b>　可以直接使用教学作业导出的文件。也可打开 <code>examples/agent-dense.json</code>。每层最多 64 行，至多 4 层。</li>
+      <li><b>JSON 操作序列</b>　逐步核对动作，遇到不可用项就停。文件附带开局时，可点「使用文件中的开局」复跑。可用 <code>examples/agent-sequence.json</code> 搭配单人 1、复奏、固定种子 1 验证前三步。</li>
+      <li><b>JSON 连接文件</b>　已有的 <code>weishu-agent/1</code> 连接文件继续可用。对应程序需仍在运行。上述 JSON 文件均不超过 256 KiB。</li>
+      <li><b>JSON 原局回放</b>　<code>weishu-replay/1</code> 最多 256 KiB，包含原局起点、动作与回执。<a href="#replay">查看复演步骤</a>。</li>
+    </ul>
+    <p>准确特征列序、可接入的模型类型和导出约定见项目内 <code>docs/模型试跑协议.md</code>。导入失败会保留原模型。试跑结束后刷新网页需重新选择上传文件。</p>
+  </section>
+  <section id="training">
+    <div class="row"><h2><span>05</span>训练与日志</h2><a href="/training">打开训练监控 →</a></div>
+    <p>从实验室进入「训练监控」→「新建教学训练」。选择单人难度和可用开局，设置采样组数和学习率。每组按开局各打一局，启动前可以看到总局数。试跑刚完成的模型时，会沿用该实验的难度和开局池。</p>
+    <p>内置作业用固定策略实际选出的动作更新共享线性评分器。记录的是教师的采样决策、学生的更新次数和训练损失。完成后点「试跑模型」或「导出权重」。它用来检查训练流程，模型效果请用另外一组起点验证。</p>
+    <h3>接入自己的后台训练</h3>
+    <p>在现有训练进程中调用下面的函数。传入真实的更新次数、环境累计决策、损失。每次实验使用新名字。<code>message</code> 可省略，不要把路径、凭据或异常堆栈写入日志。</p>
+    <pre><code>from pathlib import Path
+from weishu_env.training_metrics import TrainingWriter
+
+def record(run_id, summaries):
+    with TrainingWriter(Path("outputs/training"), run_id,
+                        algorithm="模仿学习", model="我的模型") as log:
+        for step, decisions, loss in summaries:
+            log.log(step, {"loss": float(loss)}, env_steps=decisions,
+                    message="已更新参数")</code></pre>
+    <p>监控页自动读取本机近期日志。点时间可定位到上报点，选择第二个实验可按更新次数叠加两条曲线。独立监控入口只读，关闭浏览器不会停止作业。外部训练器由自己的进程管理。</p>
+    <p>已有训练器如能导出兼容的 JSON 评分器，在写完结束标记前将其保存为实验目录的 <code>agent.json</code>，结束后便能从模型库选择。其他架构请用本机 Agent。指标字段与版本约定见 <code>docs/训练指标接入.md</code>。</p>
+  </section>
+  <section id="errors">
+    <h2><span>06</span>常见问题</h2>
+    <p><b>原局回放无法复现。</b> 摘要不符时重新选取未编辑过的原文件。内核或规则不同，请使用生成时的环境。浏览器传送超时时，可在试跑页点「导入文件」再次选择同一份 JSON。</p>
+    <p><b>训练记录还没出现。</b> 核对写入器与查看器使用的训练根目录是否一致。超过 90 秒未收到完整活动记录会标记上报中断，请单独检查训练进程。</p>
+    <p><b>接入后没看到 Agent。</b> 确认终端仍开着且使用相同的本机项目。刷新列表会重新读取登记。终端被强制关闭时可能残留旧登记，启动新程序后根据名称和标识重新选择。</p>
+    <p><b>试跑中途停止。</b> 检查终端、动作编号和候选容量。单次适配器响应限 8 秒，整局限 180 秒和 1024 步。手动停止会等待当前决策返回或超时。停止保留已完成部分，不能记作正常胜负。</p>
+    <p><b>找不到回放。</b> 仅保留最近 8 局内存回放。若要长期复查，请在试跑页导出操作序列。试跑耗时仅反映选动作，不包含游戏操作或识图。</p>
+  </section>
+</main>
+</body>
+</html>

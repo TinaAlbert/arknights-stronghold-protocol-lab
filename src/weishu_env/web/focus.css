@@ -1,0 +1,70 @@
+/* A single transient layer on the scrubber, with no persistent second timeline. */
+#timeline .track-top{position:relative;column-gap:12px}
+#timeline #step-label{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+#timeline :is(#key-moments,#history-open){display:inline-flex;align-items:center;gap:3px;flex:none;min-height:24px}
+#timeline #key-moments[aria-expanded=true],#timeline #present[aria-pressed=true]{color:#74edcb}
+#timeline #moments-sheet{
+  position:absolute;z-index:27;bottom:calc(100% + 9px);right:0;width:min(378px,92vw);
+  background:linear-gradient(155deg,#193039,#131f2d 32%);box-shadow:0 16px 58px #050a13ac;
+  border:1px solid #35525e;border-radius:15px;padding:12px 14px;color:#edf6fa;overflow:hidden
+}
+#moments-sheet .moment-top,#moments-sheet .moment-options{display:flex;align-items:center;justify-content:space-between}
+#moments-sheet .moment-top strong{font-size:15px;letter-spacing:.3px}
+#moments-sheet button{border:0;background:transparent;box-shadow:none;font:inherit;color:inherit;min-width:0;
+  width:auto;min-height:32px;height:auto;border-radius:6px;padding:3px 8px}
+#moments-sheet .moment-top button{font-size:20px;color:#aec1d9}
+#moments-sheet .moment-options{gap:4px;border-bottom:1px solid #2b4052;margin:4px 0 8px}
+#moments-sheet .moment-options button{position:relative;flex:1;padding-inline:1px;font-size:13px;color:#bed1e3}
+#moments-sheet .moment-options button[aria-pressed=true]{color:#75eed1;font-weight:700}
+#moments-sheet .moment-options button[aria-pressed=true]:after{
+  content:"";position:absolute;inset:auto 19% -1px;height:2px;background:currentColor;border-radius:4px
+}
+#moments-sheet .moment-list{position:relative;display:grid;max-height:min(365px,42dvh);overflow-y:auto;overscroll-behavior:contain}
+#moments-sheet .moment-list button{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;
+  justify-items:start;text-align:left;width:100%;min-height:39px;white-space:normal;font-size:13px;align-items:center}
+#moments-sheet .moment-list b{font-weight:560;color:#e8eff6}
+#moments-sheet .moment-list :is(small,span){font-size:11.5px;color:#a4bad0;white-space:nowrap}
+#moments-sheet .moment-list button[aria-current=true],#moments-sheet button:enabled:hover{background:#263c4b}
+#moments-sheet .moment-list button[data-kind=loss] b{color:#ff9b8b}
+#moments-sheet .moment-list button[data-kind=elite] b{color:#ffda83}
+#moments-sheet .moment-list button[data-kind=boss] b{color:#70ebc9}
+#moments-sheet button:focus-visible{outline:2px solid #9af0dc;outline-offset:-2px}
+#timeline #present{min-width:30px;display:flex;align-items:center;justify-content:center;padding:4px}
+#desk .supply-match .portrait{filter:drop-shadow(0 0 3px #9bffe5) drop-shadow(0 0 8px #38dfad)}
+#desk .supply-match{background-image:linear-gradient(to top,#14bb935e,transparent 74%);color:#c1ffee}
+#desk .supply-match :is(.name,.unit-name,.piece-name,b){color:#9bffe0;text-shadow:0 1px 5px #001f16}
+#desk #shop .promotion-ready{position:relative;border-top-color:#ffda81;box-shadow:inset 0 -11px 18px -10px #efa73aac}
+#desk #shop .promotion-ready .traits{display:none}
+#desk #shop .promotion-note{display:block;color:#ffda89;font-size:11px;line-height:1.3;text-align:left;
+  font-weight:700;pointer-events:none}
+#desk #shop .promotion-note:before{content:"✦ ";font-weight:700}
+body.presenting header.top,body.presenting #compare{display:none}
+body.presenting main.wrap{max-width:1640px;width:min(97%,max(970px,calc((100dvh - 300px) * 2.24)));padding-top:clamp(6px,1.5vh,24px)}
+@media(min-width:1000px){
+  body.presenting #board{--tile:clamp(52px,min(7.25vw,calc(25dvh - 128px)),115px)}
+  body.presenting #board .cell.unit .portrait{width:clamp(28px,min(4.2vw,calc(14dvh - 76px)),72px)}
+  body.presenting #board .cell.unit .name{font-size:clamp(12px,1.03vw,16px)}
+}
+body.presenting #desk.workspace{grid-template-columns:minmax(0,1fr);gap:0}
+body.presenting #desk>aside{position:fixed;inset:22px 2vw 110px auto;min-width:0;width:min(345px,90vw);
+  overflow:hidden;pointer-events:none;visibility:hidden}
+body.presenting .fieldstack{gap:10px}
+body.presenting #desk .arena,body.presenting #desk .collection{padding-block:10px}
+body.presenting #details.card-dock[open]{box-shadow:0 16px 66px #03060bbd}
+body.presenting #timeline #present{background:#1a3e3c;color:#75edd1}
+@media(max-width:680px){
+  #timeline .track-top{column-gap:6px}
+  #timeline .track-top :is(#history-open,#key-moments){padding-inline:2px;font-size:11px}
+  #timeline #key-moments svg{display:none}
+  #moments-sheet .moment-list button{gap:7px}
+  #timeline #moments-sheet{padding:9px 10px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #moments-sheet:not([hidden]){animation:moment-appear .16s ease-out both}
+  #desk .supply-match .portrait{animation:pair-reveal .18s ease-out both}
+  @keyframes moment-appear{from{opacity:0;transform:translateY(5px)}}
+  @keyframes pair-reveal{from{filter:drop-shadow(0 0 0 transparent)}}
+}
+@media(forced-colors:active){
+  #desk .supply-match,#desk #shop .promotion-ready,#timeline #present[aria-pressed=true]{outline:2px solid Highlight}
+}

@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>卫戍模型 · 对局实验室</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/scene.css">
+  <link rel="stylesheet" href="/profiles.css">
+  <link rel="stylesheet" href="/effects.css">
+  <link rel="stylesheet" href="/portraits.css">
+  <link rel="stylesheet" href="/bonds.css">
+  <link rel="stylesheet" href="/scout.css">
+  <link rel="stylesheet" href="/history.css">
+  <link rel="stylesheet" href="/piece.css">
+  <!-- viewer:terrain -->
+  <!-- viewer:lab -->
+  <script defer src="/scene.js"></script>
+  <script defer src="/portraits.js"></script>
+  <script defer src="/portrait-view.js"></script>
+  <script defer src="/openings.js"></script>
+  <script defer src="/effects.js"></script>
+  <script defer src="/profiles.js"></script>
+  <!-- viewer:map-control -->
+  <script defer src="/bonds.js"></script>
+  <script defer src="/scout.js"></script>
+  <script defer src="/history.js"></script>
+  <script defer src="/piece.js"></script>
+  <!-- viewer:figures -->
+  <script defer src="/records.js"></script>
+  <!-- viewer:batch -->
+</head>
+<body>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute" focusable="false">
+    <defs>
+      <filter id="cool-contrast" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="11 0 -3.5 0 -1.35  11 0 -3.5 0 -1.35  11 0 -3.5 0 -1.35  0 0 0 1 0"/>
+      </filter>
+    </defs>
+  </svg>
+  <header class="top"><div class="wrap head">
+    <div class="identity">
+      <svg width="36" height="39" viewBox="0 0 36 39" fill="none" aria-hidden="true">
+        <path d="M2 6L18 1L34 6V22L18 37L2 22Z" fill="#163f3c" stroke="#68e8c3" stroke-width="2"/>
+        <path d="M8 11L18 7L28 11L18 15Z M8 15L18 19L28 15V20L18 29L8 20Z" fill="#68e8c3"/>
+        <path d="M18 19V29L28 20V15Z" fill="#2ebc9f"/>
+      </svg>
+      <div><h1>卫戍模型<span class="divider"></span>对局实验室</h1>
+        <div class="sublabel"><span class="indicator"></span><a id="home-link" href="/" hidden>返回首页</a><span>离线模拟</span><span id="version"></span><span id="active-plan" hidden></span></div>
+      </div>
+    </div>
+    <div class="utilities">
+      <div class="studio-launch">
+        <a id="studio-link" href="/studio" target="_blank" rel="noopener" title="打开独立试跑页" data-workbench hidden><i data-i="layers"></i>模型试跑</a>
+        <button class="ghost" id="agent-open" type="button" hidden disabled aria-haspopup="dialog" aria-label="本局操作序列和快速导入" title="本局操作序列和快速导入"><i data-i="down"></i><span>快速导入</span></button>
+      </div>
+      <a class="monitor-link" id="training-link" href="/training" target="_blank" rel="noopener" title="在独立标签页查看训练指标与模型对局" data-monitor hidden><i data-i="activity"></i><span>训练监控</span></a>
+      <button class="ghost" id="records" type="button" disabled aria-haspopup="dialog">记录库</button>
+      <button class="ghost" id="setup" type="button" disabled aria-haspopup="dialog"><i data-i="tune"></i>赛前设置</button>
+    </div>
+    <form id="config" class="config">
+      <button id="openings" type="button" aria-haspopup="dialog" disabled><span>开局</span><span id="quick-face" hidden></span><b id="opening-name">选择开局</b><i data-i="down"></i></button>
+      <select id="mode" name="mode" required aria-label="下一局难度"></select>
+      <button id="choose-map" type="button" aria-haspopup="dialog" hidden>选地图</button>
+      <button class="primary" id="generate" type="submit" disabled><i data-i="play"></i>开始新局</button>
+    </form>
+  </div></header>
+  <main class="wrap" aria-busy="true">
+    <div id="status" role="status"><span>正在加载开局设置…</span></div>
+    <section id="welcome" aria-labelledby="welcome-title" hidden>
+      <div class="landing-main">
+        <div class="landing-copy">
+          <div class="landing-kicker"><i data-i="fork"></i> 对局实验室</div>
+          <h2 id="welcome-title">准备开局</h2>
+          <p>先选开局、难度和地图。点「开始新局」后才会生成对局，也可以直接打开已保存的记录。</p>
+          <div class="landing-actions">
+            <button id="welcome-start" class="primary" type="submit" form="config"><i data-i="play"></i>开始新局</button>
+            <button id="welcome-batch" class="secondary" type="button" aria-haspopup="dialog" hidden>批量对局</button>
+            <button id="welcome-settings" class="ghost" type="button"><i data-i="tune"></i>调整配置</button>
+          </div>
+        </div>
+        <div class="landing-board" aria-hidden="true">
+          <svg viewBox="0 0 400 220" width="400" height="220" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2">
+            <defs><pattern id="landing-dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1.2" fill="#70c9ba" stroke="none"/></pattern></defs>
+            <path d="M0 0H400V220H0Z" fill="url(#landing-dots)" stroke="none" opacity=".32"/>
+            <path d="M50 110H130C170 110 170 50 210 50H350M130 110C170 110 170 170 210 170H310M210 50C250 50 250 110 290 110H370" opacity=".4"/>
+            <path d="M50 110H130C170 110 170 50 210 50C250 50 250 110 290 110H350" stroke-width="3"/>
+            <g fill="#123432"><circle cx="50" cy="110" r="6"/><circle cx="130" cy="110" r="7"/><circle cx="210" cy="50" r="7"/><circle cx="290" cy="110" r="6"/></g>
+            <g fill="#1c393d" stroke="#578c8b"><circle cx="210" cy="170" r="5"/><circle cx="290" cy="50" r="5"/><circle cx="350" cy="50" r="5"/><circle cx="310" cy="170" r="5"/></g>
+            <circle cx="350" cy="110" r="29" stroke="none" fill="currentColor" opacity=".08"/><circle cx="350" cy="110" r="15" opacity=".45"/><circle cx="350" cy="110" r="7" fill="currentColor"/>
+          </svg>
+        </div>
+      </div>
+      <nav aria-label="其他入口">
+        <button id="welcome-resume" type="button" hidden><i data-i="undo"></i><span>继续本局<small>仅在本页保留，刷新后清除</small></span><i data-i="arrow"></i></button>
+        <button id="welcome-library" type="button"><i data-i="activity"></i><span>打开记录<small>复盘已保存的对局</small></span><i data-i="arrow"></i></button>
+        <a href="/studio" target="_blank" rel="noopener" data-workbench hidden><i data-i="layers"></i><span>模型试跑<small>接入策略，检查每一步</small></span><i data-i="arrow"></i></a>
+        <a href="/training" target="_blank" rel="noopener" data-monitor hidden><i data-i="stack"></i><span>训练监控<small>查看指标和实验记录</small></span><i data-i="arrow"></i></a>
+      </nav>
+    </section>
+    <div class="workspace" id="desk" hidden>
+      <div class="fieldstack">
+        <section class="panel arena">
+          <div class="section-title map-head">
+            <h2><i data-i="map"></i><span id="map"></span><button id="map-shot" type="button" aria-haspopup="dialog" hidden>看截图</button>
+              <button type="button" id="board-art" aria-haspopup="dialog" aria-controls="art-panel" aria-label="导入战场小人" title="管理战场小人、部署与待机动画，也可拖入自己的图片" hidden><i data-i="person"></i><span>小人</span></button>
+            </h2>
+            <div id="legend" class="legend"></div>
+          </div>
+          <div id="interruption" role="status" hidden><strong></strong><span></span></div>
+          <div id="map-stage">
+            <div id="terrain-key" aria-label="本局可见地形图例"></div>
+            <div class="map-content">
+              <div class="scene-platform">
+                <div id="metrics" role="group" aria-label="战场状态"></div>
+                <div id="board" class="board" aria-label="场上干员和地形"></div>
+              </div>
+              <section id="scout" class="scout-panel" aria-label="出怪预告" hidden>
+                <div class="scout-top"><h3>出怪预告 <small id="scout-count"></small></h3>
+                  <button id="scout-dismiss" class="link" aria-label="收起出怪预告"><i data-i="close"></i></button></div>
+                <div id="scout-content" tabindex="0"></div>
+              </section>
+            </div>
+            <section id="ban-panel" aria-labelledby="ban-title" hidden>
+              <div class="scout-top"><h3 id="ban-title">本局盟约 <small id="ban-time"></small></h3>
+                <button id="ban-dismiss" class="link" aria-label="收起本局盟约"><i data-i="close"></i></button></div>
+              <div id="ban-overlay"></div>
+            </section>
+          </div>
+        </section>
+        <section class="panel collection">
+          <div class="inventory">
+            <div id="temp-area" class="temp-area">
+              <svg id="reserve-ledge" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
+              <div class="section-title"><h2><i data-i="box"></i>临时区<span id="temp-count"></span></h2></div>
+              <div id="temp" class="temp" role="group" aria-label="临时区"></div>
+            </div>
+            <div class="hand-area">
+              <div class="section-title"><h2><i data-i="cards"></i>手牌<span id="hand-count"></span></h2></div>
+              <div id="hand" class="hand" role="group" aria-label="手牌"></div>
+            </div>
+          </div>
+          <div id="extra" class="extra" hidden></div>
+          <div class="shop-region">
+            <div class="section-title shop-head">
+              <h2><i data-i="shop"></i><span id="shop-title">商店</span><span id="shop-count"></span></h2>
+              <span id="prices"></span>
+              <button id="shop-freeze" type="button" hidden></button>
+              <button id="shop-refresh" type="button" hidden></button>
+            </div>
+            <div class="shelf">
+              <button type="button" id="shop-upgrade" class="shop-upgrade" hidden></button>
+              <div id="shop" class="shop"></div>
+            </div>
+            <div id="shop-funds" hidden></div>
+          </div>
+        </section>
+        <section id="settlement" hidden aria-label="对局结算">
+          <div class="settlement-card">
+            <div class="result-head">
+              <svg class="result-crest" viewBox="0 0 88 96" aria-hidden="true">
+                <path d="M44 4 78 17V50Q78 72 44 91 10 72 10 50V17Z" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity=".09"/>
+                <path d="M44 10 72 21V50Q72 68 44 84 16 68 16 50V21Z" fill="none" stroke="currentColor" stroke-opacity=".54"/>
+                <path class="rampart" d="M26 29h8v7h6v-7h8v7h6v-7h8v15l-5 5v13H31V49l-5-5ZM40 62h8v-9a4 4 0 0 0-8 0Z" fill="currentColor" fill-rule="evenodd"/>
+                <g class="breach" fill="currentColor">
+                  <path d="M26 29h8v7h6v-7h8v7h5L42 48h6L37 62h-6V49l-5-5Z"/>
+                  <path d="M59 29h3v15l-5 5v13H42l13-17h-6l10-12Z" transform="translate(2 3)"/>
+                </g>
+                <path class="laurel" fill="#ffe2a2" d="m44 11 2.2 5.3 5.8.5-4.4 3.7 1.5 5.6-5.1-3-5.1 3 1.5-5.6-4.4-3.7 5.8-.5Z"/>
+                <path d="M1 42 5 46V54L1 50ZM87 42 83 46V54L87 50ZM36 68 44 72 52 68 44 77Z" fill="currentColor"/>
+              </svg>
+              <div><h2 id="settlement-title" role="status"></h2>
+                <p id="settlement-stage"></p></div>
+            </div>
+            <dl id="settlement-stats"></dl>
+            <div class="result-links">
+              <button type="button" id="settlement-round">回看本轮</button>
+              <button type="button" id="settlement-last">回到最后决策</button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <aside>
+        <section class="panel current">
+          <div class="section-title"><h2><i data-i="activity"></i>决策记录</h2><span class="stamp" id="source"></span></div>
+          <button type="button" class="link" id="model-note" hidden></button>
+          <div id="trial-report" hidden></div>
+          <div id="action" aria-live="polite"></div>
+          <div class="cta" id="cta">
+            <button id="direct-end" type="button" class="secondary" aria-describedby="alternatives"><i data-i="play"></i>结束休整</button>
+            <span id="alternatives" role="tooltip"></span>
+            <button id="action-list" type="button" class="ghost" title="按类型查看全部合法操作" aria-label="完整动作列表" aria-haspopup="dialog"><i data-i="cards"></i>列表</button>
+          </div>
+        </section>
+        <section class="panel bonds">
+          <div class="section-title"><h2><i data-i="stack"></i>盟约<span id="bond-count" hidden></span></h2>
+            <div class="switch" id="bond-filter" role="group" aria-label="筛选盟约">
+              <button data-group="active" aria-pressed="true" aria-label="已激活与进行中的盟约">进度</button><button data-group="all" aria-pressed="false">全部</button><button data-group="disabled" aria-pressed="false">池限制</button>
+            </div>
+          </div>
+          <div id="bonds"></div>
+        </section>
+        <section class="panel wave">
+          <div class="section-title"><h2 id="wave-title"><i data-i="radar"></i>战斗信息</h2><button class="link" id="viewWave">波次详情<i data-i="arrow"></i></button></div>
+          <div id="wave"></div>
+          <div id="recent" hidden><button id="save" type="button">保存对照</button></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <footer id="timeline" hidden>
+    <div class="wrap playback">
+      <div class="controls">
+        <button id="first" title="回到开局 · Home" aria-label="回到开局"><i data-i="first"></i></button>
+        <button id="prev" title="上一步 · ←" aria-label="上一步"><i data-i="prev"></i></button>
+        <button id="play" title="播放或暂停 · 空格" aria-label="播放"><i data-i="play"></i></button>
+        <button id="next" title="下一步 · →" aria-label="下一步"><i data-i="next"></i></button>
+        <button id="last" title="到最后一步 · End" aria-label="最后一步"><i data-i="last"></i></button>
+      </div>
+      <div class="track">
+        <div class="track-top"><span id="step-label"></span><span class="track-hint">选择回合跳转 · 拖动定位</span><button id="history-open" class="link" type="button" aria-haspopup="dialog">操作记录</button></div>
+        <input id="scrub" type="range" min="0" value="0" step="1" aria-label="对局步骤">
+        <div id="marks"></div>
+      </div>
+      <div class="timing"><select id="speed" aria-label="播放速度">
+        <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+        <option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+      </select><button id="about" title="操作帮助、快捷键与版本（?）" aria-label="操作帮助、快捷键与版本" aria-keyshortcuts="?"><i data-i="info"></i></button></div>
+    </div>
+    <div class="wrap" id="direct-bar" role="group" aria-label="直接选择下一步" hidden>
+      <button type="button" id="direct-cancel" class="ghost" title="取消当前选择（Esc）"><i data-i="close"></i>取消选择</button>
+      <div class="direct-message" role="status"><strong id="direct-title"></strong><span id="direct-hint"></span></div>
+      <div id="direct-buttons"></div>
+      <button type="button" id="direct-list" class="link" aria-haspopup="dialog">完整列表</button>
+    </div>
+  </footer>
+  <div id="direct-wheel" role="group" aria-label="部署朝向" hidden></div>
+  <dialog id="details" aria-labelledby="detail-title">
+    <div class="modal-head"><h2 id="detail-title"></h2><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
+    <div id="detail-body"></div>
+  </dialog>
+  <dialog id="piece-panel" aria-labelledby="piece-title">
+    <div class="modal-head">
+      <div><h2 id="piece-title"></h2><p id="piece-from"></p></div>
+      <button class="close" type="button" aria-label="返回卡片详情"><i data-i="close"></i></button>
+    </div>
+    <p id="piece-original"></p>
+    <div id="piece-kinds" role="group" aria-label="这张卡的可选操作"></div>
+    <div id="piece-body"></div>
+    <div class="piece-verdict">
+      <div aria-live="polite"><b id="piece-summary"></b><p id="piece-desc"></p>
+        </div>
+      <button class="link" id="piece-all" type="button">完整列表</button>
+      <button class="primary" id="piece-commit" type="button" disabled>确认改选</button>
+    </div>
+  </dialog>
+  <dialog id="picker" aria-labelledby="picker-title">
+    <div class="modal-head"><h2 id="picker-title">可用操作</h2><button class="close" aria-label="关闭"><i data-i="close"></i></button></div>
+    <p id="picker-summary"></p>
+    <p class="note">也可以关闭列表，直接点场上、手牌或商店里的卡片来改选。</p>
+    <div class="filter">
+      <select id="kind" aria-label="筛选动作类型"></select>
+      <input id="search" type="search" placeholder="按名称、格号、朝向或 #编号" aria-label="筛选动作">
+    </div>
+    <div class="list-head"><span id="hits"></span><span>修改一次，后续由固定策略续推</span></div>
+    <div id="options"></div>
+    <div class="pages"><button id="backPage" class="ghost">上一页</button><span id="page"></span><button id="morePage" class="ghost">下一页</button></div>
+  </dialog>
+  <dialog id="agent-panel" aria-labelledby="agent-title">
+    <div class="modal-head">
+      <h2 id="agent-title"><i data-i="import"></i>本局序列与快速导入</h2>
+      <button type="button" class="close" aria-label="关闭模型选择"><i data-i="close"></i></button>
+    </div>
+    <div class="agent-content">
+      <input id="agent-file" type="file" accept=".json,application/json" hidden>
+      <button class="agent-drop" id="agent-pick" type="button">
+        <i data-i="import"></i><span><b>选择模型文件</b><small>点击或拖入 JSON</small></span>
+      </button>
+      <section id="agent-card" hidden>
+        <div class="agent-glyph"><i data-i="layers"></i></div>
+        <div><b id="agent-name"></b><small id="agent-kind"></small></div>
+        <button type="button" class="link" id="agent-replace">更换</button>
+        <button type="button" class="link" id="agent-remove">移除</button>
+      </section>
+      <p id="agent-error" role="alert" hidden></p>
+      <div class="agent-config">
+        <div><small>下一局</small><strong id="agent-plan"></strong></div>
+        <button type="button" id="agent-settings" class="ghost"><i data-i="tune"></i>调整开局</button>
+      </div>
+      <label id="agent-reuse" hidden><input type="checkbox" id="agent-restore"><span>使用文件中的开局<small id="agent-origin"></small></span></label>
+      <div class="agent-replay">
+        <div><b>本局操作序列</b><small id="agent-replay-label"></small></div>
+        <button type="button" id="agent-save" class="link"><i data-i="save"></i>导出</button>
+        <button type="button" id="agent-copy" class="link">载入试跑<i data-i="arrow"></i></button>
+      </div>
+      <div id="agent-help" data-workbench hidden><a href="/studio" target="_blank" rel="noopener">打开模型试跑</a><a href="/guide" target="_blank" rel="noopener">接入手册 ↗</a></div>
+    </div>
+    <div class="agent-bottom">
+      <button type="button" id="agent-keep" class="ghost">应用到下局</button>
+      <button type="button" id="agent-start" class="primary"><i data-i="play"></i>开始试跑</button>
+    </div>
+  </dialog>
+  <dialog id="setup-panel" aria-labelledby="setup-title">
+    <div class="setup-shell">
+      <div class="prep-rail">
+        <h2 id="setup-title"><i data-i="tune"></i>赛前设置</h2>
+        <nav class="setup-tabs" aria-label="设置分类">
+          <button data-pane="pool" aria-pressed="true"><i data-i="grid"></i><span>开局<span class="wide-copy">策略</span></span></button>
+          <button data-pane="team" aria-pressed="false"><i data-i="person"></i><span>干员<span class="wide-copy">配装</span></span><small id="loadout-count" hidden></small></button>
+          <button data-pane="library" aria-pressed="false"><i data-i="folder"></i><span><span class="wide-copy">我的</span>方案</span></button>
+          <button data-pane="advanced" aria-pressed="false"><i data-i="tune"></i><span>高级<span class="wide-copy">选项</span></span></button>
+          <button data-pane="rules" aria-pressed="false"><i data-i="box"></i><span><span class="wide-copy">自定义</span>规则</span><small id="patch-count" hidden></small></button>
+        </nav>
+        <button id="diff-shade" hidden tabindex="-1" aria-label="收起更改清单"></button>
+        <div id="diff-area" hidden aria-label="本次更改">
+          <div class="diff-title"><h3>本次更改</h3><button id="reset-changes" class="link">全部还原</button>
+            <button id="fold-diff" class="link" aria-label="收起更改"><i data-i="down"></i></button></div>
+          <div id="diff-list"></div>
+        </div>
+        <div class="rail-art" aria-hidden="true">
+          <svg viewBox="0 0 250 135" fill="none">
+            <defs><path id="contour" d="M-15 99C46 93 52 4 115 51S212 98 275 0"/></defs>
+            <g stroke="currentColor">
+              <use href="#contour"/><use href="#contour" y="7"/><use href="#contour" y="14"/>
+              <use href="#contour" y="21"/><use href="#contour" y="28"/><use href="#contour" y="35"/>
+              <use href="#contour" y="42"/><use href="#contour" y="49"/><use href="#contour" y="56"/>
+              <use href="#contour" y="63"/><use href="#contour" y="70"/><use href="#contour" y="77"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="prep-work">
+        <div class="prep-head">
+          <div class="prep-intro"><h2 id="prep-title"></h2><p id="prep-caption"></p></div>
+          <label class="rules-box" for="prep-version"><span><i data-i="layers"></i>规则版本</span>
+            <select id="prep-version" aria-label="规则版本"></select>
+          </label>
+          <label class="mode-box"><span>难度</span><select id="prep-mode" aria-label="赛前难度"></select></label>
+          <button id="prep-map" type="button" aria-haspopup="dialog" hidden>选地图</button>
+          <button class="close" aria-label="关闭赛前设置"><i data-i="close"></i></button>
+        </div>
+        <div id="profile-scroll">
+          <section id="pane-pool" aria-label="开局策略">
+            <div class="pool-sticky">
+            <div class="pool-tools">
+              <label class="prep-search"><i data-i="find"></i><input id="pool-search" type="search" placeholder="搜索开局或指令" aria-label="搜索开局或指令"></label>
+              <div id="pool-tabs" class="prep-filter" role="group" aria-label="筛选策略">
+                <button data-filter="all" aria-pressed="true">全部</button>
+                <button data-filter="starred" aria-pressed="false"><i data-i="star"></i>常用</button>
+                <button data-filter="chosen" aria-pressed="false">已选</button>
+              </div>
+              <details id="pool-more">
+                <summary aria-label="快捷选择">快捷选择<i data-i="down"></i></summary>
+                <div class="pool-menu">
+                  <button id="pool-all">全选可用</button>
+                  <button id="pool-six">选训练六种</button>
+                  <button id="pool-legacy" hidden>取回原备选池</button>
+                  <button id="pool-art">管理开局头像</button>
+                  <button id="pool-new"><i data-i="plus"></i>自定义开局</button>
+                </div>
+              </details>
+            </div>
+            <div class="pick-line">
+              <div id="picked-strip">
+                <button id="picked-left" class="link" type="button" aria-label="前面的已选开局" hidden><i data-i="prev"></i></button>
+                <div id="picked" tabindex="0" aria-label="已选开局"></div>
+                <button id="picked-right" class="link" type="button" aria-label="后面的已选开局" hidden><i data-i="next"></i></button>
+              </div>
+              <button class="link" id="pool-clear">清空</button>
+            </div>
+            <div id="pool-hint" role="status" hidden></div>
+            </div>
+            <div id="pool-items" class="pool-items"></div>
+          </section>
+          <section id="pane-team" aria-label="干员配装" hidden>
+            <div class="operator-pane">
+              <div class="roster">
+                <label class="prep-search"><i data-i="find"></i><input id="operator-search" type="search" placeholder="搜干员、职业或盟约" aria-label="搜索干员、职业或盟约"></label>
+                <div id="operator-filter" class="prep-filter" role="group" aria-label="筛选干员">
+                  <button data-roster="all" aria-pressed="true">全部干员</button>
+                  <button data-roster="edited" aria-pressed="false">已调整</button>
+                </div>
+                <div id="operator-list"></div>
+              </div>
+              <div id="operator-detail"></div>
+            </div>
+          </section>
+          <section id="pane-library" aria-label="我的方案" hidden>
+            <div class="save-box">
+              <h3><i data-i="save"></i>保存当前设置</h3>
+              <div class="setup-line">
+                <input id="profile-name" maxlength="36" placeholder="为这套设置起个名字" aria-label="方案名称">
+                <button class="secondary" id="profile-save">保存方案</button>
+              </div>
+              <small>仅保存在此浏览器和端口。换设备前可导出备份。</small>
+            </div>
+            <div class="setup-line"><h3>本机方案</h3><button id="profile-import" class="ghost">导入文件</button>
+              <input id="profile-file" type="file" accept=".json,application/json" hidden>
+              <button class="ghost" id="profile-export">导出方案</button></div>
+            <div id="profile-list"></div>
+            <details class="tools-card" id="library-more">
+              <summary>单独导出与重置</summary>
+              <p class="setup-guide">可导入实验室的方案、开局选择池或规则修改单。只分享选择池时，对方还需要对应规则。</p>
+              <div class="setup-line">
+                <button class="ghost" id="pool-export">导出选择池</button>
+                <button class="ghost" id="rules-export">导出修改单</button>
+                <button class="link" id="profile-reset">重置草稿</button>
+              </div>
+            </details>
+          </section>
+          <section id="pane-advanced" aria-label="高级选项" hidden>
+            <div class="tools-card">
+              <div class="setup-line">
+                <h3>固定随机条件</h3>
+                <label class="switch-line"><input id="reproduce" type="checkbox" role="switch"><span>沿用种子</span></label>
+              </div>
+              <p class="setup-guide" id="seed-caption">默认每局重新抽签，并为局内过程生成独立的随机种子。</p>
+              <div class="setup-grid two" id="seed-fields" hidden>
+                <label>局内种子<input id="seed" type="number" min="0" max="4294967295" required aria-label="随机种子"></label>
+                <label>开局抽签种子<input id="draw-seed" type="number" min="0" max="4294967295" required aria-label="开局抽签种子"></label>
+              </div>
+              <div class="setup-line"><button class="link" id="copy-seeds">取用当前局的种子</button>
+                <button class="link" id="copy-run">用本局配置替换草稿</button></div>
+            </div>
+            <div class="tools-card">
+        <div class="setup-line"><h3>阵容优先顺序</h3><button id="team-reset" class="ghost">清空偏好</button></div>
+        <p class="setup-guide">按添加顺序优先。仅在同条件购买或部署时生效，干员优先于盟约。点已选项目可移除。</p>
+        <div class="setup-grid two">
+          <div class="setup-box">
+            <label>倾向干员<select id="team-chess" aria-label="倾向干员"></select></label>
+            <button id="team-chess-add" class="secondary">加入偏好</button>
+            <div id="choice-chess" class="setup-chips"></div>
+          </div>
+          <div class="setup-box">
+            <label>倾向盟约<select id="team-bond" aria-label="倾向盟约"></select></label>
+            <button id="team-bond-add" class="secondary">加入偏好</button>
+            <div id="choice-bond" class="setup-chips"></div>
+          </div>
+        </div>
+            </div>
+            <div class="tools-card">
+              <h3>本地图片</h3>
+              <p class="setup-guide">可导入开局头像、干员头像、战场小人和立绘。图片仅保存在此浏览器和端口。</p>
+              <div class="setup-line">
+                <button id="art-pool" class="ghost">开局头像</button>
+                <button id="art-team" class="ghost">干员图片</button>
+              </div>
+            </div>
+            <details class="tools-card"><summary>复现信息</summary>
+              <p class="setup-guide">赛前配置所用的基础规则</p><code id="profile-version"></code>
+              <p class="setup-guide">本局种子与实际规则版本也可在回放右下角的说明中查看。</p>
+            </details>
+          </section>
+          <section id="pane-rules" aria-label="自定义规则" hidden>
+        <div class="setup-line">
+          <select id="rule-kind" aria-label="选择规则类型">
+            <option value="add_band">新增开局</option>
+            <option value="custom_chess">新增干员</option>
+            <option value="custom_bond">新增盟约</option>
+            <option value="chess_bonds">调整干员归属</option>
+            <option value="bond_param">修改盟约参数</option>
+          </select>
+          <span>仅更改此方案，保留基础规则</span>
+        </div>
+        <div class="setup-box" id="rule-fields"></div>
+        <div class="setup-line"><button id="rule-add" class="secondary">加入修改单</button><button id="rule-select" class="ghost">添加并只选它</button><span id="rule-hint"></span></div>
+        <h3>本方案的修改 <small id="rule-count"></small></h3>
+        <div class="change-list" id="rule-list"></div>
+      </section>
+          </section>
+        </div>
+        <div id="profile-note" role="status" hidden></div>
+        <div class="setup-bottom">
+          <div id="setup-summary" aria-live="polite"></div>
+          <button class="link" id="view-diff" aria-expanded="false" aria-controls="diff-area" hidden></button>
+          <button id="undo-change" class="link" disabled><i data-i="undo"></i>撤销</button>
+          <button id="use-profile" class="ghost" title="保留当前回放，把设置用于下一局">应用到下局</button>
+          <button id="apply-profile" class="primary"><span>开始对局</span><i data-i="arrow"></i></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="art-panel" aria-labelledby="art-title">
+    <div class="modal-head"><h2 id="art-title">本地头像</h2>
+      <button class="close" aria-label="关闭图片管理"><i data-i="close"></i></button></div>
+    <div id="art-types" role="tablist" aria-label="图片用途" hidden>
+      <button type="button" id="art-tab-avatar" role="tab" data-art-kind="avatar" aria-controls="art-stage">头像</button>
+      <button type="button" id="art-tab-figure" role="tab" data-art-kind="figure" aria-controls="art-stage">战场小人</button>
+      <button type="button" id="art-tab-illustration" role="tab" data-art-kind="illustration" aria-controls="art-stage">立绘</button>
+    </div>
+    <p id="art-guide" class="setup-guide">点击头像可单独替换。批量匹配使用名称或编号，支持静态 PNG、JPEG、WebP，每张最多 8 MiB。</p>
+    <div class="art-line art-actions">
+      <input type="search" id="art-search" aria-label="查找要更换的头像" placeholder="搜索名称">
+      <button id="art-review" class="ghost" aria-pressed="false" hidden>待保存</button>
+      <button id="art-many" class="ghost">批量匹配</button>
+      <input type="file" id="art-file" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+    <details id="pose-tools" hidden>
+      <summary><span>从骨骼文件生成静态图</span><small>Spine 3.8</small></summary>
+      <p>将图集、骨骼和纹理一起选入。文件留在本机，保存前可检查站姿。</p>
+      <div class="pose-actions">
+        <button type="button" class="secondary" id="pose-single">为当前角色选择</button>
+        <button type="button" class="ghost" id="pose-batch">匹配文件夹</button>
+        <label>透明边缘<select id="pose-alpha" aria-label="纹理的 Alpha 格式">
+          <option value="auto">自动</option><option value="pma">预乘</option>
+          <option value="straight">普通</option>
+        </select></label>
+      </div>
+      <input type="file" id="pose-files" hidden multiple accept=".atlas,.json,.skel,.txt,.png">
+      <input type="file" id="pose-directory" hidden multiple webkitdirectory>
+    </details>
+    <div id="art-stage">
+      <div id="art-grid"></div>
+      <section id="art-inspector" aria-label="单张图片预览" hidden>
+        <button type="button" id="art-canvas" aria-label="更换预览图片"></button>
+        <button type="button" id="art-try" title="按对局中的实际大小预览" hidden>看效果</button>
+        <div class="art-meta">
+          <h3 id="art-selected-name"></h3>
+          <p id="art-ids"></p>
+          <div class="art-buttons">
+            <button type="button" class="secondary" id="art-upload"></button>
+            <button type="button" class="link" id="art-restore" hidden></button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section id="art-fit" aria-label="实际显示效果" hidden>
+      <div class="fit-heading"><b id="art-fit-name"></b><button type="button" id="art-fit-edit" class="link">返回图片库</button></div>
+      <div class="fit-pair">
+        <figure><div id="art-fit-board"></div><figcaption id="art-fit-direction">棋盘</figcaption></figure>
+        <figure><div id="art-fit-hand"></div><figcaption>手牌</figcaption></figure>
+      </div>
+    </section>
+    <div id="art-notice" role="status" hidden></div>
+    <details id="art-feedback" hidden><summary>查看未采用的文件</summary><ul></ul></details>
+    <details id="art-help" hidden>
+      <summary>如何批量匹配？</summary>
+      <p>先选图片用途，再点「批量匹配」。文件名可用干员名、角色编号或棋子编号。名称重复时请使用编号。每次最多 500 张。</p>
+      <p>请选择有使用权的静态 PNG、JPEG 或 WebP，每张最多 8 MiB。保存后仅此浏览器和端口可用，清除网站数据也会清除图片。</p>
+    </details>
+    <div class="art-line art-foot"><span id="art-summary"></span>
+      <button id="art-cancel" class="link">取消</button><button class="primary" id="art-save" disabled>保存图片</button></div>
+  </dialog>
+  <div id="gear-tip" role="tooltip" hidden></div>
+  <dialog id="records-panel" aria-labelledby="records-title">
+    <div class="modal-head">
+      <h2 id="records-title">本地记录库</h2>
+      
+      <a id="progress-link" href="/progress" target="_blank" rel="noopener" title="在独立标签页只读查看采集汇总"><i data-i="activity"></i>采集进度 ↗</a>
+      <button class="close" aria-label="关闭记录库"><i data-i="close"></i></button>
+    </div>
+    <div class="filter">
+      <select id="records-group" aria-label="记录来源"></select>
+      <input id="records-search" type="search" placeholder="按开局、地图或种子查找" aria-label="查找本机记录">
+    </div>
+    <button type="button" class="link" id="clear-model-filter" hidden></button>
+    <div class="list-head"><span id="record-count"></span><span>打开时逐步复核 · 原记录只读</span></div>
+    <div id="records-list"></div>
+    <div id="records-note" role="status"></div>
+    <div class="pages"><button id="records-prev" class="ghost">上一页</button><span id="records-page"></span><button id="records-next" class="ghost">下一页</button></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
